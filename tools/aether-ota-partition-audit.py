@@ -100,8 +100,8 @@ def read_inventory(path):
         required_sized = required_direct - {"super"}
         for partition in required_sized:
             size = partition_sizes.get(partition)
-            if not isinstance(size, int) or size <= 0:
-                raise ValueError(f"partition inventory has no positive size for {partition}")
+            if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
+                raise ValueError(f"partition inventory has no positive integer byte size for {partition}")
         evidence = data.get("evidence_sha256", {})
         if not isinstance(evidence, dict) or any(
             not isinstance(evidence.get(key), str)
