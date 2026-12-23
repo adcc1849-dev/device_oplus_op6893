@@ -165,8 +165,6 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
         errors.append("super block-device list does not match raw lpdump evidence")
     if block_device_sizes != inventory.get("super_block_device_sizes_bytes"):
         errors.append("super block-device sizes do not match raw lpdump evidence")
-    if block_device_sizes != inventory.get("super_block_device_sizes_bytes"):
-        errors.append("super block-device sizes do not match raw lpdump evidence")
     if sizes != inventory.get("partition_sizes_bytes"):
         errors.append("partition sizes do not match raw fastboot getvar evidence")
     if variables.get("product") != inventory.get("fastboot_product"):
