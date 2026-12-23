@@ -538,6 +538,11 @@ jobs:
             exit 1
           fi
 
+      - name: Test full Android build and physical-device release evidence gate
+        run: |
+          python3 -m py_compile tools/aether-release-artifact-audit.py tools/test-aether-release-artifact-audit.py
+          python3 tools/test-aether-release-artifact-audit.py
+
       - name: Validate MT6893 kernel and firmware evidence audit
         run: |
           python3 -m py_compile tools/aether-kernel-firmware-audit.py
