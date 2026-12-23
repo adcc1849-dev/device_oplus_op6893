@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+#
+# AETHER OS 27.3.1 — source-tree preflight
+# SPDX-License-Identifier: Apache-2.0
+#
+# Run from an initialized Android source tree:
+#   TARGET_PRODUCT=aether_op6893 bash device/oplus/op6893/tools/aether-preflight.sh
+#
+# This is a static guardrail, not a build or device-compatibility test.
+
+set -u
+
+DEVICE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TOP="$(cd "${DEVICE_DIR}/../../.." && pwd)"
+PRODUCT="aether_op6893"
+ERRORS=0
+WARNINGS=0
+
+pass() { printf '[PASS] %s\n' "$1"; }
+fail() { printf '[FAIL] %s\n' "$1"; ERRORS=$((ERRORS + 1)); }
+warn() { printf '[WARN] %s\n' "$1"; WARNINGS=$((WARNINGS + 1)); }
+
+require_file() {
+    if [ -f "$1" ]; then
+        pass "Found ${1#"$TOP"/}"
+    else
+        fail "Missing ${1#"$TOP"/}"
+    fi
+}
+
+printf 'AETHER OS 27.3.1 preflight\nSource: %s\n' "$TOP"
+
+if [ "${TARGET_PRODUCT:-}" = "$PRODUCT" ]; then
+    pass "TARGET_PRODUCT is $PRODUCT"
+else
+    fail "TARGET_PRODUCT must be $PRODUCT (current: ${TARGET_PRODUCT:-unset})"
+fi
+
+require_file "$DEVICE_DIR/aether_op6893.mk"
+require_file "$DEVICE_DIR/BoardConfig.mk"
+require_file "$DEVICE_DIR/device.mk"
+require_file "$DEVICE_DIR/releasetools.py"
+require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
+require_file "$TOP/kernel/oplus/mt6893/Makefile"
+
+if grep -Eq '^WITH_GMS[[:space:]]*:?=[[:space:]]*false' "$DEVICE_DIR/aether_op6893.mk"; then
+    pass "GMS is disabled in the AETHER product definition"
+else
+    fail "AETHER product does not explicitly set WITH_GMS := false"
+fi
+
+if grep -Eq '^AB_OTA_UPDATER[[:space:]]*:=[[:space:]]*false' "$DEVICE_DIR/device.mk"; then
+    pass "Non-A/B OTA model remains selected"
+else
+    fail "Unexpected OTA mode; re-audit partition and recovery design"
+fi
+
+if grep -Fq 'TARGET_OTA_ASSERT_DEVICE := denniz,OP515BL1' "$DEVICE_DIR/BoardConfig.mk"; then
+    pass "AETHER OTA assertions include the Nord 2 identifiers"
+else
+    fail "Nord 2-only AETHER OTA assertion was not found"
+fi
+
+if grep -Eq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|persist\.service\.debuggable=1|persist\.service\.adb\.enable=1' \
+    "$DEVICE_DIR/device.mk" "$DEVICE_DIR/configs/props/system.prop"; then
+    fail "AETHER tree contains a persistent/root ADB enablement setting"
+else
+    pass "No known forced-root or persistent-debug ADB setting found"
+fi
+
+if grep -Fq 'BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3' "$DEVICE_DIR/BoardConfig.mk"; then
+    warn "AVB flags 3 disable verification and hashtree; release signing is blocked"
+fi
+
+if grep -Fq 'external/avb/test/data/testkey_rsa2048.pem' "$DEVICE_DIR/BoardConfig.mk"; then
+    warn "AOSP test AVB private key path is still configured; never ship this"
+fi
+
+if grep -Eq 'package_extract_file\("(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "$DEVICE_DIR/releasetools.py"; then
+    warn "OTA releasetools writes boot-chain images unconditionally; partition assumptions need device proof"
+fi
+
+if grep -Fq 'VENDOR_SECURITY_PATCH := 2025-07-05' "$DEVICE_DIR/BoardConfig.mk"; then
+    warn "Vendor SPL is pinned to 2025-07-05; verify blob/kernel security fixes before release"
+fi
+
+printf '\nPreflight result: %s error(s), %s warning(s).\n' "$ERRORS" "$WARNINGS"
+if [ "$ERRORS" -ne 0 ]; then
+    printf 'Do not start a build until the errors are resolved.\n'
+    exit 1
+fi
+printf 'Static source checks passed. Warnings remain release blockers; this does not validate a build or device.\n'
