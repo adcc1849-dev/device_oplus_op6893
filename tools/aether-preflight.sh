@@ -16,6 +16,15 @@ PRODUCT="aether_op6893"
 ERRORS=0
 WARNINGS=0
 
+RELEASE_MODE="${AETHER_RELEASE:-0}"
+if [ "$RELEASE_MODE" != "0" ] && [ "$RELEASE_MODE" != "1" ]; then
+    fail "AETHER_RELEASE must be 0 or 1"
+fi
+if [ "$RELEASE_MODE" = "1" ] && [ "${AETHER_AVB_RELEASE:-0}" != "1" ]; then
+    fail "AETHER_RELEASE=1 requires AETHER_AVB_RELEASE=1 and the complete AVB trust-chain checks"
+fi
+
+
 pass() { printf '[PASS] %s\n' "$1"; }
 fail() { printf '[FAIL] %s\n' "$1"; ERRORS=$((ERRORS + 1)); }
 warn() { printf '[WARN] %s\n' "$1"; WARNINGS=$((WARNINGS + 1)); }
@@ -164,13 +173,26 @@ require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
 
 if command -v python3 >/dev/null 2>&1; then
-    if python3 "$DEVICE_DIR/tools/aether-kernel-firmware-audit.py" \
-        --defconfig "$TOP/kernel/oplus/mt6893/arch/arm64/configs/mt6893_defconfig" \
-        --kernel-makefile "$TOP/kernel/oplus/mt6893/Makefile" \
-        --board-config "$DEVICE_DIR/BoardConfig.mk"; then
-        warn "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required"
+    kernel_args=(
+        --defconfig "$TOP/kernel/oplus/mt6893/arch/arm64/configs/mt6893_defconfig"
+        --kernel-makefile "$TOP/kernel/oplus/mt6893/Makefile"
+        --board-config "$DEVICE_DIR/BoardConfig.mk"
+    )
+    if [ "$RELEASE_MODE" = "1" ]; then
+        if [ -z "${AETHER_KERNEL_SECURITY_EVIDENCE:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE"
+        else
+            kernel_args+=(--security-evidence "$AETHER_KERNEL_SECURITY_EVIDENCE" --release)
+        fi
+    fi
+    if python3 "$DEVICE_DIR/tools/aether-kernel-firmware-audit.py" "${kernel_args[@]}"; then
+        if [ "$RELEASE_MODE" = "1" ]; then
+            pass "Kernel and firmware evidence passed release audit"
+        else
+            warn "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required"
+        fi
     else
-        fail "Kernel/firmware audit could not parse the available source evidence"
+        fail "Kernel/firmware audit found unresolved release blockers or could not parse source evidence"
     fi
 else
     warn "python3 unavailable; kernel/firmware audit skipped"
@@ -367,11 +389,22 @@ if grep -Eq 'AddImage\(info, "(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "
     warn "OTA releasetools writes boot-chain images unconditionally; partition assumptions need device proof"
 fi
 if command -v python3 >/dev/null 2>&1; then
-    if python3 "$DEVICE_DIR/tools/aether-ota-partition-audit.py" \
-        "$DEVICE_DIR/releasetools.py" "$DEVICE_DIR/rootdir/etc/fstab.mt6893"; then
-        warn "OTA image destinations were parsed; exact handset partition inventory is still required"
+    ota_args=("$DEVICE_DIR/releasetools.py" "$DEVICE_DIR/rootdir/etc/fstab.mt6893")
+    if [ "$RELEASE_MODE" = "1" ]; then
+        if [ -z "${AETHER_OTA_PARTITION_INVENTORY:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY"
+        else
+            ota_args+=(--partition-inventory "$AETHER_OTA_PARTITION_INVENTORY" --release)
+        fi
+    fi
+    if python3 "$DEVICE_DIR/tools/aether-ota-partition-audit.py" "${ota_args[@]}"; then
+        if [ "$RELEASE_MODE" = "1" ]; then
+            pass "OTA image destinations match the supplied device partition inventory"
+        else
+            warn "OTA image destinations were parsed; exact handset partition inventory is still required"
+        fi
     else
-        fail "OTA partition destination audit could not parse releasetools/fstab"
+        fail "OTA partition destination audit failed"
     fi
 else
     warn "python3 unavailable; OTA partition audit skipped"
