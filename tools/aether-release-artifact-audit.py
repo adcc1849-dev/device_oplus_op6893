@@ -132,14 +132,19 @@ def main():
 
     target_hash = sha256(args.target_files)
     build_hash = sha256(args.build_log)
+    build_completed = False
+    product_target_seen = False
     try:
-        build_log_text = args.build_log.read_text(encoding="utf-8", errors="replace")
+        with args.build_log.open("r", encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                lower = line.lower()
+                build_completed = build_completed or "build completed successfully" in lower
+                product_target_seen = product_target_seen or "aether_op6893" in lower
     except OSError as error:
         blockers.append(f"could not read full Android build log: {error}")
-        build_log_text = ""
-    if "build completed successfully" not in build_log_text.lower():
+    if not build_completed:
         blockers.append("full Android build log does not contain the successful build completion marker")
-    if "aether_op6893" not in build_log_text:
+    if not product_target_seen:
         blockers.append("full Android build log does not identify the aether_op6893 product target")
     properties, misc, apkcerts = read_target_files(args.target_files, blockers)
 
