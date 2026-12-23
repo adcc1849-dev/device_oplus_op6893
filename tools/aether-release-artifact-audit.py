@@ -147,6 +147,8 @@ def main():
     if not product_target_seen:
         blockers.append("full Android build log does not identify the aether_op6893 product target")
     properties, misc, apkcerts = read_target_files(args.target_files, blockers)
+    if apkcerts is None:
+        apkcerts = ""
 
     if properties is not None:
         if properties.get("ro.aether.version") != "27.3.1":
