@@ -152,6 +152,12 @@ def main():
             blockers.append("target-files build properties do not identify Android 16")
         if properties.get("ro.build.version.sdk") != "36":
             blockers.append("target-files build properties do not identify Android API level 36")
+        if properties.get("ro.product.model") != "OnePlus Nord 2 5G":
+            blockers.append("target-files build properties do not identify OnePlus Nord 2 5G")
+        if properties.get("ro.product.brand") != "OnePlus":
+            blockers.append("target-files build properties do not identify OnePlus brand")
+        if properties.get("ro.product.manufacturer") != "OnePlus":
+            blockers.append("target-files build properties do not identify OnePlus manufacturer")
         fingerprint = properties.get("ro.build.fingerprint", "")
         if not fingerprint:
             blockers.append("target-files PRODUCT build properties are missing ro.build.fingerprint")
