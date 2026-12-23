@@ -180,7 +180,8 @@ def main():
 
     for item in blockers:
         print("[BLOCKER] " + item)
-    if args.release and (args.kernel_source is None or args.kernel_config is None\n                         or not args.kernel_config.is_file() or blockers or reviews):
+    if args.release and (args.kernel_source is None or args.kernel_config is None
+                         or not args.kernel_config.is_file() or blockers or reviews):
         print(f"[BLOCKER] kernel/firmware release audit failed ({len(blockers)} blocker(s), {len(reviews)} review item(s))")
         return 1
     if blockers or reviews:
