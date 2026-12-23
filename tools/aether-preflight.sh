@@ -41,6 +41,9 @@ require_file "$DEVICE_DIR/BoardConfig.mk"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
 require_file "$DEVICE_DIR/evolution.dependencies"
+require_file "$DEVICE_DIR/configs/vintf/manifest.xml"
+require_file "$DEVICE_DIR/configs/vintf/device_framework_matrix.xml"
+require_file "$DEVICE_DIR/configs/vintf/framework_compatibility_matrix.xml"
 
 if command -v python3 >/dev/null 2>&1; then
     if python3 - "$DEVICE_DIR/evolution.dependencies" "$TOP" <<'PY'
@@ -113,6 +116,33 @@ PY
     fi
 else
     warn "python3 unavailable; dependency manifest validation skipped"
+fi
+
+# Parse VINTF XML before build-time compatibility checks. This catches malformed
+# manifests/matrices without pretending to validate framework compatibility.
+if command -v python3 >/dev/null 2>&1; then
+    if python3 - "$DEVICE_DIR/configs/vintf/manifest.xml" \
+        "$DEVICE_DIR/configs/vintf/device_framework_matrix.xml" \
+        "$DEVICE_DIR/configs/vintf/framework_compatibility_matrix.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+for path in sys.argv[1:]:
+    root = ET.parse(path).getroot()
+    if root.tag not in ("manifest", "compatibility-matrix"):
+        print(f"Unexpected VINTF root element in {path}: {root.tag}")
+        raise SystemExit(1)
+    if not root.get("version"):
+        print(f"Missing VINTF version attribute in {path}")
+        raise SystemExit(1)
+PY
+    then
+        pass "VINTF manifest and compatibility matrices are well-formed XML"
+    else
+        fail "VINTF manifest or compatibility matrix is malformed"
+    fi
+else
+    warn "python3 unavailable; VINTF XML validation skipped"
 fi
 require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
