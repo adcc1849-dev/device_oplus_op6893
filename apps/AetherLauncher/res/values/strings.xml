@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AETHER Home</string>
+    <string name="search_hint">Search apps</string>
+    <string name="empty_apps">No launchable apps found</string>
+</resources>
