@@ -207,8 +207,8 @@ def main():
         if report.get("build_log_sha256") != build_hash:
             blockers.append("device validation build_log_sha256 does not match the supplied full build log")
         serial_hash = report.get("device_serial_sha256", "")
-        if not re.fullmatch(r"[0-9a-f]{64}", serial_hash):
-            blockers.append("device validation report must contain a SHA-256 hash of the tested device serial")
+        if not re.fullmatch(r"[0-9a-f]{64}", serial_hash) or serial_hash == "0" * 64:
+            blockers.append("device validation report must contain a non-placeholder SHA-256 hash of the tested device serial")
         tests = report.get("tests")
         if not isinstance(tests, dict):
             blockers.append("device validation report must contain a tests object")
