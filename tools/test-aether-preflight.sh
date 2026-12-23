@@ -71,12 +71,23 @@ grep -Fq "No Google-specific SELinux domain or hotword permission residue remain
 
 # A unified release preflight must fail closed without exact device/kernel evidence.
 RELEASE_OUTPUT="$(TARGET_PRODUCT=aether_op6893 AETHER_RELEASE=1 AETHER_AVB_RELEASE=1 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" 2>&1 || true)"
-grep -Fq "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE" <<< "$RELEASE_OUTPUT"
-grep -Fq "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY" <<< "$RELEASE_OUTPUT"
-grep -Fq "AETHER_RELEASE=1 requires AETHER_FASTBOOT_EVIDENCE" <<< "$RELEASE_OUTPUT"
-grep -Fq "AETHER_RELEASE=1 requires AETHER_LPDUMP_EVIDENCE" <<< "$RELEASE_OUTPUT"
-! grep -Fq "Kernel and firmware evidence passed release audit" <<< "$RELEASE_OUTPUT"
-! grep -Fq "OTA image destinations match the supplied device partition inventory" <<< "$RELEASE_OUTPUT"
+for expected in \
+    "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE" \
+    "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY" \
+    "AETHER_RELEASE=1 requires AETHER_FASTBOOT_EVIDENCE" \
+    "AETHER_RELEASE=1 requires AETHER_LPDUMP_EVIDENCE"; do
+    if [[ "$RELEASE_OUTPUT" != *"$expected"* ]]; then
+        echo "Missing release-gate message: $expected" >&2
+        printf '%s\\n' "$RELEASE_OUTPUT" >&2
+        exit 1
+    fi
+done
+if [[ "$RELEASE_OUTPUT" == *"Kernel and firmware evidence passed release audit"* ]] || \
+   [[ "$RELEASE_OUTPUT" == *"OTA image destinations match the supplied device partition inventory"* ]]; then
+    echo "Release preflight emitted a success message without device evidence" >&2
+    printf '%s\\n' "$RELEASE_OUTPUT" >&2
+    exit 1
+fi
 
 
 # Launcher3 must expose exactly three AETHER home-grid choices.
