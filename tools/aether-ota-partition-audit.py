@@ -265,8 +265,10 @@ def main():
         if not fstab_logical_sources.issubset(set(inventory_data.get("logical_partitions", []))):
             print("[BLOCKER] fstab references logical partitions absent from device lpdump inventory")
             blockers += 1
-        if not declared.issubset(inventory):
-            print("[BLOCKER] fstab by-name declarations include direct partitions absent from device inventory")
+        missing_direct = declared - inventory
+        if missing_direct:
+            print("[BLOCKER] fstab by-name declarations absent from device inventory: "
+                  + ", ".join(sorted(missing_direct)))
             blockers += 1
         required_avb_refs = set(avb_refs)
         if has_default_avb:
