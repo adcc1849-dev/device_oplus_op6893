@@ -172,6 +172,14 @@ if grep -Fq 'external/avb/test/data/testkey_rsa2048.pem' "$DEVICE_DIR/BoardConfi
     warn "AOSP test AVB private key path is still configured; never ship this"
 fi
 
+# LineageOS build/make 23.2 defaults BOARD_AVB_KEY_PATH to the AOSP
+# testkey_rsa4096.pem when the device does not define it.
+if ! grep -Eq '^[[:space:]]*BOARD_AVB_KEY_PATH[[:space:]]*[:?+]?=' "$DEVICE_DIR/BoardConfig.mk"; then
+    warn "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem"
+elif grep -Fq 'external/avb/test/data/testkey_rsa4096.pem' "$DEVICE_DIR/BoardConfig.mk"; then
+    warn "Top-level vbmeta explicitly uses the AOSP testkey_rsa4096.pem; never ship this"
+fi
+
 if grep -Eq 'AddImage\(info, "(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "$DEVICE_DIR/releasetools.py"; then
     warn "OTA releasetools writes boot-chain images unconditionally; partition assumptions need device proof"
 fi
