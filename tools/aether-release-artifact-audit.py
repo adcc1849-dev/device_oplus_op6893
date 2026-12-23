@@ -23,7 +23,9 @@ REQUIRED_TARGET_FILES = (
 )
 REQUIRED_DEVICE_TESTS = (
     "boot", "recovery", "ril", "wifi", "bluetooth", "camera",
-    "nfc", "gps", "fingerprint", "audio", "charging", "sensors",
+    "nfc", "gps", "fingerprint", "audio", "microphone", "speaker",
+    "charging", "vibration", "sensors", "display", "touchscreen", "rotation",
+    "notifications", "calls", "sms", "usb_otg", "storage",
     "aod", "thermal", "suspend", "encryption", "selinux", "avb", "ota",
 )
 GMS_MARKERS = (
