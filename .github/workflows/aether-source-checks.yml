@@ -363,6 +363,8 @@ jobs:
           python3 tools/aether-avb-audit.py BoardConfig.mk | tee avb-audit.txt
           grep -Fq 'AVB flags 3 disable hashtree and verification' avb-audit.txt
           grep -Fq 'BOARD_AVB_KEY_PATH is unset' avb-audit.txt
+          grep -Fq 'BOARD_AVB_ROLLBACK_INDEX must be explicitly configured' avb-audit.txt
+          grep -Fq 'BOARD_AVB_ROLLBACK_INDEX_LOCATION must be explicitly configured' avb-audit.txt
           grep -Fq 'BOARD_AVB_RECOVERY_KEY_PATH uses an AOSP test key' avb-audit.txt
           if python3 tools/aether-avb-audit.py BoardConfig.mk --release; then
             echo "AVB release audit unexpectedly passed with known blockers" >&2
