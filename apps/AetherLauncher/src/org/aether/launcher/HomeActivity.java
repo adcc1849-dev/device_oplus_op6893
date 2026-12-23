@@ -29,13 +29,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.TextClock;
 import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
@@ -53,8 +52,6 @@ public final class HomeActivity extends Activity {
     private LinearLayout dock;
     private EditText search;
     private TextView layoutButton;
-    private LinearLayout dock;
-    private final Set<String> pinnedPackages = new HashSet<>();
     private int gridColumns = 4;
     private int iconSizeDp = 48;
     private int tileHeightDp = 102;
@@ -92,8 +89,6 @@ public final class HomeActivity extends Activity {
         super.onResume();
         loadApps();
         renderApps(search == null ? "" : search.getText().toString());
-        renderDock();
-        renderDock();
     }
 
     private int dp(float value) {
@@ -259,9 +254,6 @@ public final class HomeActivity extends Activity {
 
     private void loadApps() {
         apps.clear();
-        SharedPreferences preferences = getSharedPreferences("aether_home", MODE_PRIVATE);
-        pinnedPackages.clear();
-        pinnedPackages.addAll(preferences.getStringSet("dock_packages", new HashSet<>()));
         Intent query = new Intent(Intent.ACTION_MAIN);
         query.addCategory(Intent.CATEGORY_LAUNCHER);
         PackageManager pm = getPackageManager();
@@ -310,10 +302,6 @@ public final class HomeActivity extends Activity {
         tile.setFocusable(true);
         tile.setOnClickListener(view -> launch(app));
         tile.setOnLongClickListener(view -> {
-            showAppActions(app);
-            return true;
-        });
-        tile.setOnLongClickListener(view -> {
             showPinOptions(app);
             return true;
         });
@@ -361,6 +349,7 @@ public final class HomeActivity extends Activity {
                             .putStringSet("dock_apps", pinned).apply();
                     renderDock();
                 })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -390,69 +379,6 @@ public final class HomeActivity extends Activity {
             TextView hint = text("Long-press an app to add it to your dock", 12, MUTED, false);
             hint.setGravity(Gravity.CENTER);
             dock.addView(hint, new LinearLayout.LayoutParams(-1, -1));
-        }
-    }
-
-    private void showAppActions(AppEntry app) {
-        boolean pinned = pinnedPackages.contains(app.packageName);
-        String action = pinned ? "Remove from dock" : "Add to dock";
-        new AlertDialog.Builder(this)
-                .setTitle(app.label)
-                .setItems(new String[] {action}, (dialog, which) -> {
-                    if (pinned) {
-                        pinnedPackages.remove(app.packageName);
-                    } else {
-                        if (pinnedPackages.size() >= 4) {
-                            Toast.makeText(this, "The dock holds up to four apps",
-                                    Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        pinnedPackages.add(app.packageName);
-                    }
-                    getSharedPreferences("aether_home", MODE_PRIVATE).edit()
-                            .putStringSet("dock_packages", new HashSet<>(pinnedPackages))
-                            .apply();
-                    renderDock();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void renderDock() {
-        if (dock == null) return;
-        dock.removeAllViews();
-        List<AppEntry> pinned = new ArrayList<>();
-        for (AppEntry app : apps) {
-            if (pinnedPackages.contains(app.packageName)
-                    && pinned.stream().noneMatch(item -> item.packageName.equals(app.packageName))) {
-                pinned.add(app);
-            }
-        }
-        if (pinned.isEmpty()) {
-            TextView hint = text("Hold an app to add it to your dock", 12, MUTED, false);
-            hint.setGravity(Gravity.CENTER);
-            dock.addView(hint, new LinearLayout.LayoutParams(-1, -1));
-            return;
-        }
-        for (AppEntry app : pinned) {
-            LinearLayout slot = new LinearLayout(this);
-            slot.setOrientation(LinearLayout.VERTICAL);
-            slot.setGravity(Gravity.CENTER);
-            slot.setFocusable(true);
-            slot.setContentDescription(app.label);
-            slot.setOnClickListener(view -> launch(app));
-            slot.setOnLongClickListener(view -> {
-                showAppActions(app);
-                return true;
-            });
-            ImageView icon = new ImageView(this);
-            icon.setImageDrawable(app.icon);
-            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            icon.setContentDescription(app.label);
-            slot.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
-            LinearLayout.LayoutParams slotParams =
-                    new LinearLayout.LayoutParams(0, -1, 1f);
-            dock.addView(slot, slotParams);
         }
     }
 
