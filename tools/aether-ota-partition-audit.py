@@ -32,6 +32,8 @@ def read_inventory(path):
             raise ValueError("partition inventory must confirm bootloader_unlocked=yes")
         if str(data.get("bootloader_secure", "")).lower() not in {"yes", "true", "1"}:
             raise ValueError("partition inventory must confirm bootloader_secure=yes")
+        if str(data.get("fastboot_is_userspace", "")).lower() not in {"no", "false", "0"}:
+            raise ValueError("partition inventory must come from bootloader fastboot (is-userspace=no), not fastbootd")
         if data.get("release_ready") is not True:
             raise ValueError("partition inventory release_ready must be true")
         direct = data.get("direct_partitions")
