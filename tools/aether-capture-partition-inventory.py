@@ -160,6 +160,8 @@ def main():
         blockers.append("lpdump does not provide a positive byte size for the super block device")
     if group_sizes.get("main", 0) <= 0:
         blockers.append("lpdump does not provide a positive maximum size for the main logical partition group")
+    elif group_sizes["main"] > block_device_sizes.get("super", 0):
+        blockers.append("main logical partition group maximum exceeds the super block-device size")
 
     inventory = {
         "schema_version": 2,
