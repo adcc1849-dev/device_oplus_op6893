@@ -39,9 +39,46 @@ if TARGET_PRODUCT=wrong_product bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
     exit 1
 fi
 
-rm "$TMP_ROOT/vendor/oplus/op6893/op6893-vendor.mk"
+# Missing synced dependency directory must fail.
+rm -rf "$TMP_ROOT/kernel/oplus/mt6893"
 if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
-    echo "Preflight unexpectedly accepted a missing vendor dependency" >&2
+    echo "Preflight unexpectedly accepted a missing kernel dependency" >&2
+    exit 1
+fi
+mkdir -p "$TMP_ROOT/kernel/oplus/mt6893"
+: > "$TMP_ROOT/kernel/oplus/mt6893/Makefile"
+
+# Duplicate target paths in the manifest must fail.
+cp "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT/evolution.dependencies.good"
+python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as source:
+    data = json.load(source)
+data.append(dict(data[0]))
+with open(path, "w", encoding="utf-8") as target:
+    json.dump(data, target)
+PY
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted duplicate dependency targets" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/evolution.dependencies.good" "$TEST_DEVICE_DIR/evolution.dependencies"
+
+# A non-string remote must fail schema validation.
+python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as source:
+    data = json.load(source)
+data[2]["remote"] = 17
+with open(path, "w", encoding="utf-8") as target:
+    json.dump(data, target)
+PY
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted a non-string remote" >&2
     exit 1
 fi
 
