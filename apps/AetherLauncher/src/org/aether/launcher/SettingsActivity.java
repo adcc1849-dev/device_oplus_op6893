@@ -154,6 +154,7 @@ public final class SettingsActivity extends Activity {
 
         Switch toggle = new Switch(this);
         toggle.setChecked(preferences.getBoolean(key, defaultValue));
+        toggle.setContentDescription(title + ". " + description);
         toggle.setOnCheckedChangeListener((button, checked) ->
                 preferences.edit().putBoolean(key, checked).apply());
         row.addView(toggle);
