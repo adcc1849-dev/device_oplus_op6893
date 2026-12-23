@@ -341,4 +341,17 @@ assert "fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt" in userdata
 assert "fsverity" in userdata
 PY
 
+
+# Do not advertise ZRAM writeback unless the MT6893 kernel enables it.
+python3 - "$TEST_DEVICE_DIR" <<'PY'
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+overlay = (root / "rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml").read_text()
+assert '<bool name="config_zramWriteback">false</bool>' in overlay
+zram = next((line for line in (root / "rootdir/etc/fstab.mt6893").read_text().splitlines()
+             if "/dev/block/zram0" in line), None)
+assert zram and "zram_backingdev_size" not in zram
+PY
+
 echo "Preflight positive, warning, and negative tests passed."
