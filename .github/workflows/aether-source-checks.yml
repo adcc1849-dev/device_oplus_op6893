@@ -482,7 +482,7 @@ jobs:
           python3 -m py_compile tools/aether-kernel-firmware-audit.py
           temp="$(mktemp -d)"
           trap 'rm -rf "$temp"' EXIT
-          mkdir -p "$temp/kernel/arch/arm64/configs"
+          mkdir -p "$temp/kernel/arch/arm64/configs" "$temp/build"
           cat > "$temp/kernel/Makefile" <<'EOF'
           VERSION = 6
           PATCHLEVEL = 1
@@ -495,6 +495,7 @@ jobs:
           CONFIG_SECURITY_SELINUX=y
           CONFIG_ZRAM=y
           EOF
+          cp "$temp/kernel/arch/arm64/configs/mt6893_defconfig" "$temp/build/.config"
           cat > "$temp/BoardConfig.mk" <<'EOF'
           VENDOR_SECURITY_PATCH := 2025-07-05
           EOF
@@ -518,20 +519,23 @@ jobs:
             "selinux_policy_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
           }
           EOF
-          python3 - "$temp/evidence.json" "$temp/kernel" <<'PY'
+          python3 - "$temp/evidence.json" "$temp/kernel" "$temp/build/.config" <<'PY'
+          import hashlib
           import json
           import subprocess
           import sys
           from pathlib import Path
-          evidence_path, kernel = Path(sys.argv[1]), sys.argv[2]
+          evidence_path, kernel, kernel_config = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
           data = json.loads(evidence_path.read_text(encoding="utf-8"))
           data["kernel_commit"] = subprocess.check_output(
               ["git", "-C", kernel, "rev-parse", "HEAD"], text=True
           ).strip()
+          data["kernel_config_sha256"] = hashlib.sha256(kernel_config.read_bytes()).hexdigest()
           evidence_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
           PY
           python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release
@@ -539,6 +543,7 @@ jobs:
           touch "$temp/kernel/UNTRACKED_RELEASE_BLOCKER"
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
@@ -551,6 +556,7 @@ jobs:
           git -C "$temp/kernel" commit -qm "synthetic unreviewed kernel change"
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
@@ -570,6 +576,7 @@ jobs:
           PY
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/no_cve_hash.json" --release; then
@@ -579,6 +586,7 @@ jobs:
           sed 's/"selinux_enforcing": true/"selinux_enforcing": false/' "$temp/evidence.json" > "$temp/non_enforcing.json"
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/non_enforcing.json" --release; then
@@ -607,6 +615,7 @@ jobs:
           PY
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
@@ -614,22 +623,26 @@ jobs:
             exit 1
           fi
           sed -i '/CONFIG_RANDOMIZE_BASE=y/d' "$temp/kernel/arch/arm64/configs/mt6893_defconfig"
+          sed -i '/CONFIG_RANDOMIZE_BASE=y/d' "$temp/build/.config"
           git -C "$temp/kernel" add arch/arm64/configs/mt6893_defconfig
           git -C "$temp/kernel" commit -qm "synthetic kernel fixture without KASLR"
-          python3 - "$temp/evidence.json" "$temp/kernel" <<'PY'
+          python3 - "$temp/evidence.json" "$temp/kernel" "$temp/build/.config" <<'PY'
+          import hashlib
           import json
           import subprocess
           import sys
           from pathlib import Path
-          evidence_path, kernel = Path(sys.argv[1]), sys.argv[2]
+          evidence_path, kernel, kernel_config = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
           data = json.loads(evidence_path.read_text(encoding="utf-8"))
           data["kernel_commit"] = subprocess.check_output(
               ["git", "-C", kernel, "rev-parse", "HEAD"], text=True
           ).strip()
+          data["kernel_config_sha256"] = hashlib.sha256(kernel_config.read_bytes()).hexdigest()
           evidence_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
           PY
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
