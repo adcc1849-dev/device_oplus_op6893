@@ -47,7 +47,7 @@ def parse_fastboot(path):
             key, value = match.groups()
             key = key.strip().lower()
             value = value.strip().strip("'\"")
-            if key in {"product", "unlocked", "secure", "current-slot", "version-bootloader"}:
+            if key in {"product", "unlocked", "secure", "current-slot", "version-bootloader", "is-userspace"}:
                 variables[key] = value
     return sizes, variables
 
@@ -103,6 +103,8 @@ def main():
         blockers.append("bootloader does not report unlocked=yes")
     if variables.get("secure", "").lower() not in {"yes", "true", "1"}:
         blockers.append("bootloader does not report secure=yes")
+    if variables.get("is-userspace", "").lower() not in {"no", "false", "0"}:
+        blockers.append("fastboot evidence must come from bootloader fastboot (is-userspace=no), not fastbootd")
     if missing_direct:
         blockers.append("missing direct partitions: " + ", ".join(missing_direct))
     if missing_logical:
@@ -116,6 +118,7 @@ def main():
         "fastboot_product": product,
         "bootloader_unlocked": variables.get("unlocked"),
         "bootloader_secure": variables.get("secure"),
+        "fastboot_is_userspace": variables.get("is-userspace"),
         "current_slot": variables.get("current-slot"),
         "bootloader_version": variables.get("version-bootloader"),
         "direct_partitions": sorted(direct),
