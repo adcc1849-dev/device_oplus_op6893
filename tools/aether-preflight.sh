@@ -38,6 +38,7 @@ fi
 
 require_file "$DEVICE_DIR/aether_op6893.mk"
 require_file "$DEVICE_DIR/BoardConfig.mk"
+require_file "$DEVICE_DIR/tools/aether-avb-audit.py"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
 require_file "$DEVICE_DIR/evolution.dependencies"
@@ -155,6 +156,16 @@ else
 fi
 require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
+
+if command -v python3 >/dev/null 2>&1; then
+    if python3 "$DEVICE_DIR/tools/aether-avb-audit.py" "$DEVICE_DIR/BoardConfig.mk"; then
+        pass "AVB chain configuration was inspected; reported blockers remain release gates"
+    else
+        fail "AVB static audit could not parse the device configuration"
+    fi
+else
+    warn "python3 unavailable; AVB configuration audit skipped"
+fi
 
 if grep -Eq '^WITH_GMS[[:space:]]*:?=[[:space:]]*false' "$DEVICE_DIR/aether_op6893.mk"; then
     pass "GMS is disabled in the AETHER product definition"
