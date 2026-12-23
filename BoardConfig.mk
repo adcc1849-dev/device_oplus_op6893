@@ -151,6 +151,8 @@ TARGET_RELEASETOOLS_EXTENSIONS := $(DEVICE_PATH)
 
 # SPL
 VENDOR_SECURITY_PATCH := 2025-07-05
+# Pin the reviewed upstream MT6893 kernel revision used by AETHER.
+AETHER_KERNEL_SOURCE_REVISION := 62ed02cb0e66ae38751898aa52dcfbffbc9cae84
 
 # Sepolicy
 include device/mediatek/sepolicy_vndr/SEPolicy.mk
