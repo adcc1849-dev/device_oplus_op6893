@@ -60,6 +60,17 @@ def main():
         errors = AUDIT.validate_compatibility_evidence(*args)
         assert not errors, errors
 
+        boundary_date = (
+            datetime.date.today() - datetime.timedelta(days=180)
+        ).isoformat()
+        boundary_evidence = dict(evidence, reviewed_on=boundary_date)
+        boundary_report = dict(report, reviewed_on=boundary_date)
+        runtime.write_text(json.dumps(boundary_report), encoding="utf-8")
+        boundary_evidence["runtime_test_report_sha256"] = sha(runtime)
+        evidence_path.write_text(json.dumps(boundary_evidence), encoding="utf-8")
+        errors = AUDIT.validate_compatibility_evidence(*args)
+        assert not errors, errors
+
         compact_date = datetime.date.today().strftime("%Y%m%d")
         compact_evidence = dict(evidence, reviewed_on=compact_date)
         compact_report = dict(report, reviewed_on=compact_date)
