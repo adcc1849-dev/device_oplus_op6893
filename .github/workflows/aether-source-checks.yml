@@ -863,6 +863,7 @@ jobs:
           settings_source = Path("apps/AetherLauncher/src/org/aether/launcher/SettingsActivity.java").read_text()
           for required in ("show_clock", "show_app_labels", "translucent_surfaces",
                            "home_layout", "addSwitch", "addLayout",
+                           "toggle.setContentDescription",
                            "These options customize AETHER Home only"):
               assert required in settings_source, "Home settings source missing " + required
           for required in ("queryIntentActivities", "ACTION_MAIN", "CATEGORY_LAUNCHER",
