@@ -589,6 +589,26 @@ jobs:
           git -C "$temp/kernel" add Makefile arch/arm64/configs/mt6893_defconfig
           git -C "$temp/kernel" commit -qm "synthetic kernel fixture"
           kernel_fixture_commit="$(git -C "$temp/kernel" rev-parse HEAD)"
+          python3 - "$temp/evidence/cve-inventory.json" "$kernel_fixture_commit" <<'PY'
+          import datetime
+          import json
+          import sys
+          from pathlib import Path
+          path, commit = Path(sys.argv[1]), sys.argv[2]
+          inventory = {
+              "schema_version": 1,
+              "kernel_commit": commit,
+              "reviewed_on": datetime.date.today().isoformat(),
+              "entries": [{
+                  "cve_id": "CVE-2025-12345",
+                  "component": "kernel",
+                  "status": "not_affected",
+                  "assessment": "Synthetic CI fixture: this entry tests schema and revision binding only.",
+                  "reference": "https://example.com/security/advisory"
+              }]
+          }
+          path.write_text(json.dumps(inventory, indent=2), encoding="utf-8")
+          PY
           printf 'AETHER_KERNEL_SOURCE_REVISION := %s\n' "$kernel_fixture_commit" >> "$temp/BoardConfig.mk"
           cat > "$temp/evidence.json" <<'EOF'
           {
