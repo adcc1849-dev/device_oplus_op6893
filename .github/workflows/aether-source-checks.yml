@@ -414,6 +414,11 @@ jobs:
             exit 1
           fi
 
+      - name: Test AVB signing algorithm parser
+        run: |
+          python3 -m py_compile tools/aether-avb-audit.py tools/test-aether-avb-audit.py
+          python3 tools/test-aether-avb-audit.py
+
       - name: Audit AVB chain configuration and release blockers
         run: |
           python3 -m py_compile tools/aether-avb-audit.py
