@@ -84,7 +84,19 @@ def main():
     invalid_timestamp["captured_at_utc"] = "2026-12-24T12:00:00"
     expect_invalid(invalid_timestamp, "must include a timezone")
 
-    print("OTA partition inventory schema and numeric-type tests passed.")
+    duplicate_direct = inventory()
+    duplicate_direct["direct_partitions"].append("boot")
+    expect_invalid(duplicate_direct, "duplicate direct or logical partition names")
+
+    overlap = inventory()
+    overlap["logical_partitions"].append("boot")
+    expect_invalid(overlap, "both direct and logical")
+
+    orphan_size = inventory()
+    orphan_size["partition_sizes_bytes"]["ghost"] = 1024
+    expect_invalid(orphan_size, "sizes for partitions absent from direct_partitions")
+
+    print("OTA partition inventory schema, topology and numeric-type tests passed.")
 
 
 if __name__ == "__main__":
