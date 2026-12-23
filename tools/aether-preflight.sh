@@ -231,6 +231,11 @@ if command -v python3 >/dev/null 2>&1; then
         else
             camera_args+=(--compatibility-evidence "$AETHER_CAMERA_COMPATIBILITY_EVIDENCE")
         fi
+        if [ -z "${AETHER_CAMERA_RUNTIME_TEST_REPORT:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_CAMERA_RUNTIME_TEST_REPORT"
+        else
+            camera_args+=(--runtime-test-report "$AETHER_CAMERA_RUNTIME_TEST_REPORT")
+        fi
     fi
     if python3 "$DEVICE_DIR/tools/aether-camera-provenance-audit.py" "${camera_args[@]}"; then
         pass "Camera sensor/tuning provenance audit completed; on-device compatibility remains a release evidence gate"
