@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Regression tests for AVB signing algorithm validation."""
 import importlib.util
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -93,6 +95,20 @@ BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS ?= --flags 3
         path.write_text(missing_enable, encoding="utf-8")
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert any("BOARD_AVB_ENABLE must be true" in item for item in blockers), blockers
+
+        # Verify the command-line release gate is reflected in the process status.
+        path.write_text("BOARD_AVB_ENABLE := false\\n", encoding="utf-8")
+        informational = subprocess.run(
+            [sys.executable, str(MODULE), str(path)],
+            capture_output=True, text=True, check=False
+        )
+        release = subprocess.run(
+            [sys.executable, str(MODULE), str(path), "--release"],
+            capture_output=True, text=True, check=False
+        )
+        assert informational.returncode == 0, informational.stdout + informational.stderr
+        assert release.returncode == 1, release.stdout + release.stderr
+        assert "[BLOCKER]" in release.stdout
 
         test_key = valid.replace(
             "BOARD_AVB_RECOVERY_KEY_PATH := keys/recovery.pem",
