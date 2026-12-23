@@ -496,4 +496,6 @@
     <!-- Default value for fp screen off unlock toggle, it only works for the devices that support
          fp screen off unlock-->
     <bool name="config_screen_off_udfps_default_on">true</bool>
+    <!-- AETHER adaptive-icon mask: smooth squircle profile for a consistent home-screen grid. -->
+    <string name="config_icon_mask" translatable="false">M 50 0 C 63.5 0 73.5 0 81.5 2.5 C 93 6 100 13 100 25 L 100 75 C 100 87 93 94 81.5 97.5 C 73.5 100 63.5 100 50 100 C 36.5 100 26.5 100 18.5 97.5 C 7 94 0 87 0 75 L 0 25 C 0 13 7 6 18.5 2.5 C 26.5 0 36.5 0 50 0 Z</string>
 </resources>
