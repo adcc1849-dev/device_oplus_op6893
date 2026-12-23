@@ -161,10 +161,14 @@ mv "$TMP_ROOT/fstab.mt6893.zram-good" "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893
 # An active sensor without a matching tuning library must fail preflight.
 cp "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config" "$TMP_ROOT/camera-config.good"
 printf 'sensorIdx[4] = 0x9999; IMX999; 0.91\n' >> "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config"
-if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
-    echo "Preflight unexpectedly accepted an active camera sensor without tuning" >&2
+if python3 "$TEST_DEVICE_DIR/tools/aether-camera-provenance-audit.py" \
+    "$TEST_DEVICE_DIR/proprietary-files.txt" \
+    --camera-config "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config" \
+    --release > "$TMP_ROOT/bad-camera-audit.txt" 2>&1; then
+    echo "Camera release audit unexpectedly accepted an active sensor without tuning" >&2
     exit 1
 fi
+grep -Fq "active camera sensors lack matching ODM tuning blobs: imx999" "$TMP_ROOT/bad-camera-audit.txt"
 mv "$TMP_ROOT/camera-config.good" "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config"
 
 # Unreviewed world-writable paths in extracted vendor init must fail preflight.
