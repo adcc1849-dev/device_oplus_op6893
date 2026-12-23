@@ -41,9 +41,18 @@ This is a source-level configuration check, not proof that the final image conta
 
 The inherited Evolution common makefile may still set the informational `ro.com.google.clientidbase` property when no client ID is supplied. That property alone does not install or enable GMS; do not treat it as proof of GMS presence or absence.
 
-### 3. Firmware compatibility
+### 3. Firmware compatibility and VINTF target level
 
-The exact firmware baseline required by the Android 16 device build has not been established against the Nord 2's current OxygenOS A.20 / Android 11 baseline.
+The device manifest currently declares `target-level="6"`. AOSP maps FCM 6 to Android 12; Android 16 supports FCM levels 6, 7, 8, 202404, and 202504. FCM 6 is therefore still within Android 16's supported compatibility window, but that fact alone does not prove this Nord 2 vendor image satisfies FCM 6. The device tree also declares `PRODUCT_SHIPPING_API_LEVEL := 30` (Android 11), while the user's current stock baseline is OxygenOS A.20 / Android 11. The target-level declaration may reflect a later vendor firmware lineage; that provenance has not been established.
+
+The exact firmware baseline required by the Android 16 device build has not been established against the Nord 2's current OxygenOS A.20 / Android 11 baseline. Do not raise or lower `target-level` based on the Android framework version alone.
+
+Before release:
+- Identify the exact firmware from which the vendor and ODM blobs were extracted.
+- Verify that its vendor manifest, vendor API level, HAL implementations, and kernel/vendor interface support the declared FCM 6 target.
+- Run the platform's VINTF compatibility checks against the resolved Android 16 framework matrices and the actual vendor/ODM images.
+- Keep the current target-level unchanged until that compatibility evidence exists.
+
 
 Before release:
 - Obtain the firmware requirement from the active device maintainer or authoritative installation documentation.
@@ -77,6 +86,15 @@ Before release:
 The camera proprietary dependency and its source availability/provenance remain unverified. All proprietary blobs must be extracted from a matching, legally usable firmware source and checked for correct device variant and API compatibility.
 
 The current shared `proprietary-files.txt` includes camera tuning/library entries explicitly sourced from `RMX3031_11...` and sensor payload families tagged with multiple project identifiers, including `20615` and `20817`. The Nord 2's known project identifier is `20827`; filename tags alone do not establish compatibility. Before selecting the camera set, compare the live DN2101 camera sensor IDs, `ro.separate.soft`, camera HAL metadata, and each blob's extraction firmware. Do not blindly include the Realme X7 Max camera set or delete shared entries until their consumers and Nord 2 sensor mapping are proven.
+
+## VINTF validation evidence
+
+The source preflight now checks that the device manifest is well-formed XML with `type="device"` and a numeric target level, and that both device-specific framework compatibility matrix fragments are well-formed `type="framework"` matrices without an FCM `level` attribute. These checks catch malformed source metadata only. They do not replace `assemble_vintf`, target-files VINTF compatibility validation, or runtime VTS testing.
+
+AOSP references:
+- [VINTF compatibility matrices](https://source.android.com/docs/core/architecture/vintf/comp-matrices): defines device/framework matrix roles and the device-specific framework matrix conventions.
+- [FCM lifecycle](https://source.android.com/docs/core/architecture/vintf/fcm): maps FCM 6 to Android 12 and lists Android 16's supported FCM versions.
+- [VINTF match rules](https://source.android.com/docs/core/architecture/vintf/match-rules): requires the device manifest target FCM level to match the corresponding framework matrix level.
 
 ## Required build validation
 
