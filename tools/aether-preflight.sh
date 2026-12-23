@@ -40,6 +40,7 @@ require_file "$DEVICE_DIR/aether_op6893.mk"
 require_file "$DEVICE_DIR/BoardConfig.mk"
 require_file "$DEVICE_DIR/tools/aether-avb-audit.py"
 require_file "$DEVICE_DIR/tools/aether-camera-provenance-audit.py"
+require_file "$DEVICE_DIR/tools/aether-dac-audit.py"
 require_file "$DEVICE_DIR/proprietary-files.txt"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
@@ -158,6 +159,25 @@ else
 fi
 require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
+if command -v python3 >/dev/null 2>&1; then
+    camera_init="$TOP/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
+    if [ -f "$camera_init" ]; then
+        if python3 "$DEVICE_DIR/tools/aether-dac-audit.py" "$DEVICE_DIR/rootdir/etc/init.mt6893.rc" "$camera_init"; then
+            pass "MT6893 init DAC audit completed; vendor camera-update permissions remain high-risk review items"
+        else
+            fail "MT6893 init DAC audit found unreviewed permission changes"
+        fi
+    else
+        if python3 "$DEVICE_DIR/tools/aether-dac-audit.py" "$DEVICE_DIR/rootdir/etc/init.mt6893.rc"; then
+            warn "Vendor init.camera_update.rc unavailable; camera tuning file permissions were not audited"
+        else
+            fail "MT6893 init DAC audit found unreviewed permission changes"
+        fi
+    fi
+else
+    warn "python3 unavailable; MT6893 init DAC audit skipped"
+fi
+
 
 if command -v python3 >/dev/null 2>&1; then
     if python3 "$DEVICE_DIR/tools/aether-camera-provenance-audit.py" "$DEVICE_DIR/proprietary-files.txt" --camera-config "$TOP/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config"; then
