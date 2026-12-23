@@ -103,6 +103,28 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
 fi
 mv "$TMP_ROOT/evolution.dependencies.path-valid" "$TEST_DEVICE_DIR/evolution.dependencies"
 
+# The current directory is not a valid dependency target.
+cp "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT/evolution.dependencies.dot-valid"
+python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as source:
+    data = json.load(source)
+data.append({
+    "repository": "example/dot",
+    "branch": "main",
+    "target_path": ".",
+})
+with open(path, "w", encoding="utf-8") as target:
+    json.dump(data, target)
+PY
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted the current directory as a dependency target" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/evolution.dependencies.dot-valid" "$TEST_DEVICE_DIR/evolution.dependencies"
+
 # A dependency symlink must not escape the Android source root.
 ln -s "$OUTSIDE_ROOT" "$TMP_ROOT/vendor/oplus/op6893/escape"
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
