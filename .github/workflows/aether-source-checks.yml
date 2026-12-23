@@ -894,6 +894,13 @@ jobs:
             echo "Partition capture unexpectedly accepted missing logical group size evidence" >&2
             exit 1
           fi
+          sed 's/Maximum size: 10196353024/Maximum size: 10200547329/' "$temp/lpdump.txt" > "$temp/oversized_group_lpdump.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/fastboot.txt" --lpdump "$temp/oversized_group_lpdump.txt" \
+            --output "$temp/oversized_group_inventory.json"; then
+            echo "Partition capture unexpectedly accepted a logical group larger than super" >&2
+            exit 1
+          fi
 
       - name: Link AETHER Home Android resources and compile Java
         run: |
