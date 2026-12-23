@@ -305,6 +305,29 @@ jobs:
           print("No private signing material found in candidate key files.")
           PY
 
+      - name: Validate recovery and OTA partition audit
+        run: |
+          python3 -m py_compile tools/aether-ota-partition-audit.py
+          python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 | tee ota-audit.txt
+          for partition in dtbo vbmeta vbmeta_system vbmeta_vendor; do
+            grep -Fq "$partition" ota-audit.txt
+          done
+          grep -Fq 'no device partition inventory supplied' ota-audit.txt
+          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --release; then
+            echo "OTA audit unexpectedly passed without a device partition inventory" >&2
+            exit 1
+          fi
+          inventory="$(mktemp)"
+          bad_inventory="$(mktemp)"
+          trap 'rm -f "$inventory" "$bad_inventory"' EXIT
+          printf 'dtbo\nvbmeta\nvbmeta_system\nvbmeta_vendor\n' > "$inventory"
+          python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$inventory" --release
+          printf 'dtbo\nvbmeta\nvbmeta_system\n' > "$bad_inventory"
+          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$bad_inventory" --release; then
+            echo "OTA audit unexpectedly accepted a missing vbmeta_vendor partition" >&2
+            exit 1
+          fi
+
       - name: Validate AETHER Home launcher integration
         run: |
           grep -Fq 'PRODUCT_PACKAGES +=' aether_op6893.mk
