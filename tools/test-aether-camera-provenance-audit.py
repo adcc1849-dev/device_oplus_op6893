@@ -60,7 +60,7 @@ def main():
         errors = AUDIT.validate_compatibility_evidence(*args)
         assert not errors, errors
 
-        compact_date = date.today().strftime("%Y%m%d")
+        compact_date = datetime.date.today().strftime("%Y%m%d")
         compact_evidence = dict(evidence, reviewed_on=compact_date)
         compact_report = dict(report, reviewed_on=compact_date)
         runtime.write_text(json.dumps(compact_report), encoding="utf-8")
