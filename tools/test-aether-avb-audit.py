@@ -34,19 +34,37 @@ BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 3
         path.write_text(valid, encoding="utf-8")
         values = AUDIT.read_make_vars(path)
         assert values["BOARD_AVB_ALGORITHM"] == "SHA256_RSA4096"
-        path.write_text(valid.replace(
+        assert AUDIT.audit_values(values) == []
+
+        unsupported = valid.replace(
             "BOARD_AVB_ALGORITHM := SHA256_RSA4096",
             "BOARD_AVB_ALGORITHM := UNSUPPORTED"
-        ), encoding="utf-8")
-        values = AUDIT.read_make_vars(path)
-        assert values["BOARD_AVB_ALGORITHM"] == "UNSUPPORTED"
-        path.write_text(valid.replace(
-            "BOARD_AVB_ALGORITHM := SHA256_RSA4096", ""
-        ), encoding="utf-8")
-        values = AUDIT.read_make_vars(path)
-        assert "BOARD_AVB_ALGORITHM" not in values
+        )
+        path.write_text(unsupported, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("BOARD_AVB_ALGORITHM" in item for item in blockers), blockers
 
-    print("AVB algorithm parser regression tests passed.")
+        missing = valid.replace(
+            "BOARD_AVB_ALGORITHM := SHA256_RSA4096", ""
+        )
+        path.write_text(missing, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("BOARD_AVB_ALGORITHM" in item for item in blockers), blockers
+
+        duplicate_location = valid.replace(
+            "BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1",
+            "BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 0"
+        )
+        path.write_text(duplicate_location, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("rollback index location 0 is reused" in item for item in blockers), blockers
+
+        disabled_verification = valid + "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3\\n"
+        path.write_text(disabled_verification, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("disable hashtree and verification" in item for item in blockers), blockers
+
+    print("AVB policy enforcement regression tests passed.")
 
 
 if __name__ == "__main__":
