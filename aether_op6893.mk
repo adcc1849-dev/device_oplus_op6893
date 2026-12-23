@@ -6,6 +6,9 @@
 # Disable Google Mobile Services before common product inheritance.
 WITH_GMS := false
 
+# AETHER does not ship a preinstalled root manager or su binary.
+WITH_SU := false
+
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
