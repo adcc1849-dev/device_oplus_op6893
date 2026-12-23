@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-FQNAME = re.compile(r"@([0-9]+(?:\\.[0-9]+)?)::([A-Za-z0-9_.]+)/([A-Za-z0-9_./-]+)")
+FQNAME = re.compile(r"@([0-9]+(?:\.[0-9]+)?)::([A-Za-z0-9_.]+)/([A-Za-z0-9_./-]+)")
 
 
 def audit(path, expected_type):
@@ -20,7 +20,7 @@ def audit(path, expected_type):
     if root.get("type") != expected_type:
         errors.append(f"{path}: expected type={expected_type!r}")
     version = root.get("version")
-    if not version or not re.fullmatch(r"[0-9]+\\.[0-9]+", version):
+    if not version or not re.fullmatch(r"[0-9]+\.[0-9]+", version):
         errors.append(f"{path}: missing or malformed VINTF document version")
     if root.tag == "manifest" and not root.get("target-level", "").isdigit():
         errors.append(f"{path}: device manifest requires a numeric target-level")
