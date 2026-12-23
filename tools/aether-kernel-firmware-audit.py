@@ -137,7 +137,10 @@ def main():
         except (OSError, json.JSONDecodeError) as error:
             blockers.append(f"security evidence JSON is invalid: {error}")
     if evidence is None:
-        blockers.append("machine-readable kernel/CVE/vendor-module/firmware evidence is missing")
+        if args.release:
+            blockers.append("machine-readable kernel/CVE/vendor-module/firmware evidence is missing")
+        else:
+            reviews.append("machine-readable kernel/CVE/vendor-module/firmware evidence is not supplied in source-only review mode")
     else:
         for field in EVIDENCE_FIELDS:
             value = evidence.get(field)
