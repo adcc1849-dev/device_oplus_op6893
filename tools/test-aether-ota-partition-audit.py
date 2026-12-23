@@ -74,11 +74,24 @@ def main():
 
     invalid_super = inventory()
     invalid_super["super_block_device_sizes_bytes"]["super"] = True
-    expect_invalid(invalid_super, "positive byte size for the super block device")
+    expect_invalid(invalid_super, "positive byte sizes for exactly the listed super block devices")
 
     invalid_group = inventory()
     invalid_group["logical_partition_group_sizes_bytes"]["main"] = True
     expect_invalid(invalid_group, "positive maximum size for the main logical partition group")
+
+    duplicate_super = inventory()
+    duplicate_super["super_block_devices"].append("super")
+    expect_invalid(duplicate_super, "duplicate super block devices")
+
+    unlisted_super = inventory()
+    unlisted_super["super_block_devices"] = ["super", "super_backup"]
+    unlisted_super["super_block_device_sizes_bytes"]["super_backup"] = 4096
+    expect_invalid(unlisted_super, "must also be listed as direct partitions")
+
+    extra_super_size = inventory()
+    extra_super_size["super_block_device_sizes_bytes"]["super_backup"] = 4096
+    expect_invalid(extra_super_size, "positive byte sizes for exactly the listed super block devices")
 
     invalid_timestamp = inventory()
     invalid_timestamp["captured_at_utc"] = "2026-12-24T12:00:00"
