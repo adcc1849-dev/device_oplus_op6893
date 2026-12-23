@@ -560,6 +560,20 @@ jobs:
             echo "OTA audit unexpectedly accepted an unverified text inventory for release" >&2
             exit 1
           fi
+          sed 's/product: oplus6893/product: cupida/' "$temp/fastboot.txt" > "$temp/tampered_fastboot.txt"
+          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk \
+            --fastboot-evidence "$temp/tampered_fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
+            echo "OTA audit unexpectedly accepted fastboot evidence that differs from the inventory digest" >&2
+            exit 1
+          fi
+          sed 's/Name: system_ext/Name: vendor_ext/' "$temp/lpdump.txt" > "$temp/tampered_lpdump.txt"
+          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/tampered_lpdump.txt" --release; then
+            echo "OTA audit unexpectedly accepted lpdump evidence that differs from the inventory digest" >&2
+            exit 1
+          fi
           sed 's/unlocked: yes/unlocked: no/' "$temp/fastboot.txt" > "$temp/locked_fastboot.txt"
           if python3 tools/aether-capture-partition-inventory.py \
             --fastboot "$temp/locked_fastboot.txt" --lpdump "$temp/lpdump.txt" \
