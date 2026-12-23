@@ -16,6 +16,15 @@ mkdir -p "$TEST_DEVICE_DIR" \
     "$TMP_ROOT/kernel/oplus/mt6893"
 cp -a "$SOURCE_DEVICE_DIR/." "$TEST_DEVICE_DIR/"
 : > "$TMP_ROOT/vendor/oplus/op6893/op6893-vendor.mk"
+mkdir -p "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera"
+cat > "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config" <<'EOF'
+[ProjectInfo]
+    Project = 20827
+sensorIdx[0] = 0x0766; IMX766; 0.91
+sensorIdx[1] = 0xF615; IMX615; 0.91
+sensorIdx[2] = 0xF355; IMX355; 0.91
+sensorIdx[3] = 0xF2e0; GCO2M1B; 0.91
+EOF
 mkdir -p "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init"
 printf '    chmod 0666 /data/vendor/camera_update/reservetuningbin0\n' > "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
 : > "$TMP_ROOT/kernel/oplus/mt6893/Makefile"
@@ -35,7 +44,7 @@ OUTPUT="$(TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-prefl
 printf '%s\n' "$OUTPUT"
 
 grep -Fq "Camera blob provenance was inspected; unmapped project IDs remain release blockers" <<< "$OUTPUT"
-grep -Fq "20615 (" <<< "$OUTPUT"
+grep -Fq "Every active camera sensor in CameraHWConfiguration has a matching ODM tuning blob" <<< "$OUTPUT"
 grep -Fq "AVB flags 3 disable verification and hashtree" <<< "$OUTPUT"
 grep -Fq "AOSP test AVB private key path is still configured" <<< "$OUTPUT"
 grep -Fq "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem" <<< "$OUTPUT"
@@ -81,6 +90,15 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
 fi
 mv "$TMP_ROOT/fstab.mt6893.zram-good" "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893"
 
+
+# An active sensor without a matching tuning library must fail preflight.
+cp "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config" "$TMP_ROOT/camera-config.good"
+printf 'sensorIdx[4] = 0x9999; IMX999; 0.91\n' >> "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted an active camera sensor without tuning" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/camera-config.good" "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config"
 
 # Unreviewed world-writable paths in extracted vendor init must fail preflight.
 cp "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc" "$TMP_ROOT/camera-init.good"
