@@ -103,6 +103,15 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
 fi
 mv "$TMP_ROOT/system.prop.root" "$TEST_DEVICE_DIR/configs/props/system.prop"
 
+# Explicit permissive SELinux configuration must fail the preflight.
+cp "$TEST_DEVICE_DIR/BoardConfig.mk" "$TMP_ROOT/BoardConfig.mk.selinux-good"
+printf '\nBOARD_KERNEL_CMDLINE += androidboot.selinux=permissive\n' >> "$TEST_DEVICE_DIR/BoardConfig.mk"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted permissive SELinux boot configuration" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/BoardConfig.mk.selinux-good" "$TEST_DEVICE_DIR/BoardConfig.mk"
+
 # Malformed VINTF XML must fail preflight.
 cp "$TEST_DEVICE_DIR/configs/vintf/manifest.xml" "$TMP_ROOT/vintf-manifest.good"
 printf '%s\\n' '<manifest' > "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
