@@ -160,7 +160,7 @@ require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
 
 if command -v python3 >/dev/null 2>&1; then
-    if python3 "$DEVICE_DIR/tools/aether-camera-provenance-audit.py" "$DEVICE_DIR/proprietary-files.txt"; then
+    if python3 "$DEVICE_DIR/tools/aether-camera-provenance-audit.py" "$DEVICE_DIR/proprietary-files.txt" --camera-config "$TOP/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config"; then
         pass "Camera blob provenance was inspected; unmapped project IDs remain release blockers"
     else
         fail "Camera provenance audit could not parse proprietary-files.txt"
