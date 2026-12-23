@@ -899,7 +899,8 @@ jobs:
 
       - name: Validate recovery and OTA partition audit
         run: |
-          python3 -m py_compile tools/aether-ota-partition-audit.py tools/aether-capture-partition-inventory.py
+          python3 -m py_compile tools/aether-ota-partition-audit.py tools/aether-capture-partition-inventory.py tools/test-aether-ota-partition-audit.py
+          python3 tools/test-aether-ota-partition-audit.py
           python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 | tee ota-audit.txt
           for partition in dtbo vbmeta vbmeta_system vbmeta_vendor; do
             grep -Fq "$partition" ota-audit.txt
