@@ -217,7 +217,20 @@ def main():
         print("[BLOCKER] No literal AddImage() destinations could be parsed")
         return 2
 
+    unmodeled_writes = []
+    for match in APPEND_EXTRA_LITERAL_RE.finditer(source):
+        payload = match.group(2).strip()
+        if any(token in payload for token in (
+                "package_extract_file", "block_image_update", "write_raw_image",
+                "flash_image", "apply_patch")) and payload != EXPECTED_WRITE_TEMPLATE:
+            unmodeled_writes.append(payload)
+
     blockers = 0
+    if unmodeled_writes:
+        print("[BLOCKER] OTA releasetools contains unmodeled direct write commands outside the reviewed AddImage template:")
+        for payload in unmodeled_writes:
+            print("  " + payload)
+        blockers += len(unmodeled_writes)
     image_names = [image for image, _ in writes]
     if len(image_names) != len(set(image_names)):
         print("[BLOCKER] duplicate OTA image AddImage() entries were found")
