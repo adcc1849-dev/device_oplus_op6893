@@ -322,21 +322,31 @@ jobs:
             --key "vbmeta_system=$temp_keys/vbmeta_system.pem"
             --key "vbmeta_vendor=$temp_keys/vbmeta_vendor.pem"
           )
-          python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"
+          cat > "$temp_keys/BoardConfig.mk" <<EOF
+          BOARD_AVB_KEY_PATH := $temp_keys/top.pem
+          BOARD_AVB_ALGORITHM := SHA256_RSA4096
+          BOARD_AVB_RECOVERY_KEY_PATH := $temp_keys/recovery.pem
+          BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA2048
+          BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := $temp_keys/vbmeta_system.pem
+          BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA2048
+          BOARD_AVB_VBMETA_VENDOR_KEY_PATH := $temp_keys/vbmeta_vendor.pem
+          BOARD_AVB_VBMETA_VENDOR_ALGORITHM := SHA256_RSA2048
+          EOF
+          python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/BoardConfig.mk" "${key_args[@]}"
           chmod 644 "$temp_keys/top.pem"
-          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"; then
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/BoardConfig.mk" "${key_args[@]}"; then
             echo "AVB key custody checker unexpectedly accepted a world-readable key" >&2
             exit 1
           fi
           chmod 600 "$temp_keys/top.pem"
           chmod 700 "$temp_keys/top.pem"
-          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"; then
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/BoardConfig.mk" "${key_args[@]}"; then
             echo "AVB key custody checker unexpectedly accepted an executable private-key file" >&2
             exit 1
           fi
           chmod 600 "$temp_keys/top.pem"
           chmod 777 "$temp_keys"
-          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"; then
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/BoardConfig.mk" "${key_args[@]}"; then
             echo "AVB key custody checker unexpectedly accepted a world-writable key directory" >&2
             exit 1
           fi
@@ -347,7 +357,8 @@ jobs:
             --key "vbmeta_system=$temp_keys/vbmeta_system.pem"
             --key "vbmeta_vendor=$temp_keys/recovery.pem"
           )
-          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${duplicate_args[@]}"; then
+          sed "s#BOARD_AVB_VBMETA_VENDOR_KEY_PATH := .*#BOARD_AVB_VBMETA_VENDOR_KEY_PATH := $temp_keys/recovery.pem#" "$temp_keys/BoardConfig.mk" > "$temp_keys/duplicate_BoardConfig.mk"
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/duplicate_BoardConfig.mk" "${duplicate_args[@]}"; then
             echo "AVB key custody checker unexpectedly accepted key reuse across roles" >&2
             exit 1
           fi
@@ -359,7 +370,8 @@ jobs:
             --key "vbmeta_system=$temp_keys/vbmeta_system.pem"
             --key "vbmeta_vendor=$temp_keys/vbmeta_vendor.pem"
           )
-          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${bad_args[@]}"; then
+          sed "s#BOARD_AVB_KEY_PATH := .*#BOARD_AVB_KEY_PATH := $PWD/$inside_key#" "$temp_keys/BoardConfig.mk" > "$temp_keys/in_tree_BoardConfig.mk"
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/in_tree_BoardConfig.mk" "${bad_args[@]}"; then
             echo "AVB key custody checker unexpectedly accepted a key inside the source tree" >&2
             exit 1
           fi
