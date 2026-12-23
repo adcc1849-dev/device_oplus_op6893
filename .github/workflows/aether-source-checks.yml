@@ -530,12 +530,12 @@ jobs:
           cat > "$temp/evidence/cve-inventory.json" <<'EOF'
           {"schema_version":1,"reviewed_on":"2026-12-23","cves":[]}
           EOF
-          printf 'module_name,version,sha256\\nmtk_test_module,1.0,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\n' > "$temp/evidence/vendor-modules.csv"
+          printf 'module_name,version,sha256\nmtk_test_module,1.0,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n' > "$temp/evidence/vendor-modules.csv"
           cat > "$temp/evidence/firmware.json" <<'EOF'
           {"schema_version":1,"firmware_build":"DN2101_A.20","firmware_variant":"DN2101"}
           EOF
-          printf 'policy_source=CI synthetic policy manifest\\n' > "$temp/evidence/selinux-policy.txt"
-          printf '{"status":"pass","tool":"CI synthetic VINTF report"}\\n' > "$temp/evidence/vintf-report.json"
+          printf 'policy_source=CI synthetic policy manifest\n' > "$temp/evidence/selinux-policy.txt"
+          printf '{"status":"pass","tool":"CI synthetic VINTF report"}\n' > "$temp/evidence/vintf-report.json"
           cat > "$temp/BoardConfig.mk" <<'EOF'
           VENDOR_SECURITY_PATCH := 2025-07-05
           EOF
