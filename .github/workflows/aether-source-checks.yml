@@ -68,6 +68,11 @@ jobs:
           grep -Fq 'PRODUCT_NAME := aether_op6893' aether_op6893.mk
           grep -Fq 'WITH_GMS := false' aether_op6893.mk
           ! grep -Eq 'hotwordenrollment\.(okgoogle|xgoogle)|com\.android\.hotwordenrollment\.common\.util' device.mk
+          test ! -e sepolicy/private/gmscore_app.te
+          test ! -e configs/permissions/privapp-permissions-hotword.xml
+          test ! -e configs/permissions/privapp-permissions-xhotword.xml
+          test ! -e configs/permissions/com.android.hotwordenrollment.common.util.xml
+          ! grep -R -n -E 'gmscore_app|hotwordenrollment\.(okgoogle|xgoogle)|com\.android\.hotwordenrollment\.common\.util' sepolicy configs/permissions
           grep -Fq 'ro.aether.version=27.3.1' aether_op6893.mk
           grep -Fq 'ro.aether.codename=denniz' aether_op6893.mk
 
