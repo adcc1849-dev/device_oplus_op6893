@@ -30,4 +30,11 @@ TARGET_HAS_UDFPS := true
 TARGET_SUPPORTS_QUICK_TAP := true
 PERF_ANIM_OVERRIDE := true
 
+# Expose a truthful, namespaced AETHER build identity without spoofing
+# Android's build fingerprint or vendor/device properties.
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.aether.version=27.3.1 \
+    ro.aether.codename=denniz \
+    ro.aether.release_channel=engineering
+
 # Do not define PRODUCT_GMS_CLIENTID_BASE; AETHER ships without GMS.
