@@ -553,6 +553,10 @@ jobs:
           CONFIG_ZRAM=y
           EOF
           cp "$temp/kernel/arch/arm64/configs/mt6893_defconfig" "$temp/build/.config"
+          cat >> "$temp/build/.config" <<'EOF'
+          CONFIG_SECURITY=y
+          CONFIG_SECURITY_SELINUX=y
+          EOF
           cat > "$temp/evidence/cve-inventory.json" <<'EOF'
           {"schema_version":1,"reviewed_on":"2026-12-23","cves":[]}
           EOF
