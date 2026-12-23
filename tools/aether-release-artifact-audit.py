@@ -86,7 +86,7 @@ def read_target_files(path, blockers):
         if not any(name.startswith("PRODUCT/") for name in property_members):
             blockers.append("target-files package is missing PRODUCT build properties")
         for props_member in property_members:
-            properties.update(parse_properties(archive.read(props_member).decode("utf-8", "replace"))
+            properties.update(parse_properties(archive.read(props_member).decode("utf-8", "replace")))
 
         misc = {}
         if "META/misc_info.txt" in name_set:
