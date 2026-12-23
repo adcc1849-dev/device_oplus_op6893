@@ -107,6 +107,7 @@ AOSP references:
 - Reference: Linux F2FS mount-option documentation, https://www.kernel.org/doc/html/v5.7/filesystems/f2fs.html
 
 ### 9. World-writable device and sysfs interfaces
+- `tools/aether-dac-audit.py` pins the currently observed world-writable init interface set and fails CI if a new path is added or an existing path changes without review. This is a regression detector only; it does not certify the baseline as safe or replace SELinux/DAC consumer analysis.
 - `rootdir/etc/init.mt6893.rc` contains world-writable DAC modes for hardware interfaces including `/dev/goodix_fp`, `/dev/oplus_display`, `/dev/uio0`, `/dev/exm0`, `/dev/gps_emi`, `/dev/pmem_multimedia`, `/dev/kmsg`, and multiple `/sys/kernel/oplus_display/*` controls.
 - These modes are not proof of an exploitable path by themselves: SELinux labels and domain permissions may still deny access. They are nevertheless a release-review item because broad DAC permissions increase the impact of any SELinux policy mistake.
 - Before release, map each node to its actual HAL/service consumer, inspect its file context and allow rules, then reduce DAC access to the minimum compatible owner/group/mode. Do not blanket-change modes before verifying vendor HAL operation, fingerprint, display, camera/media, GPS, and charger paths.
