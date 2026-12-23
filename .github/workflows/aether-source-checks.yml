@@ -524,6 +524,13 @@ jobs:
             echo "OTA audit unexpectedly accepted a mismatched dtbo image destination" >&2
             exit 1
           fi
+          sed 's/AB_OTA_UPDATER := false/AB_OTA_UPDATER := true/' BoardConfig.mk > "$temp/ab_boardconfig.mk"
+          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/inventory.json" --board-config "$temp/ab_boardconfig.mk" \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
+            echo "OTA audit unexpectedly accepted non-A/B device evidence with A/B BoardConfig" >&2
+            exit 1
+          fi
           python3 - "$temp/inventory.json" "$temp/bad_inventory.json" <<'PY'
           import json
           import sys
