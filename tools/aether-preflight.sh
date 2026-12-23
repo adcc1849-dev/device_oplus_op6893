@@ -82,7 +82,8 @@ for entry in dependencies:
             raise SystemExit(1)
     target = entry["target_path"]
     normalized = os.path.normpath(target)
-    if (os.path.isabs(target) or normalized == ".."
+    if (not target or normalized in (".", "..")
+            or os.path.isabs(target)
             or normalized.startswith(".." + os.sep)
             or normalized != target or "\\" in target):
         print(f"Unsafe or non-normalized dependency target_path: {target!r}")
