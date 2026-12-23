@@ -48,7 +48,7 @@ def validate_compatibility_evidence(path, runtime_report_path, config_path, mani
     except (OSError, json.JSONDecodeError) as error:
         return [f"camera runtime test report cannot be read: {error}"]
     if not isinstance(runtime_report, dict) or runtime_report.get("schema_version") != 1:
-        errors.append("camera runtime test report schema_version must be 1")
+        return ["camera runtime test report schema_version must be 1"]
     report_hash = evidence.get("runtime_test_report_sha256")
     try:
         if not isinstance(report_hash, str) or report_hash != sha256_file(runtime_report_path):
