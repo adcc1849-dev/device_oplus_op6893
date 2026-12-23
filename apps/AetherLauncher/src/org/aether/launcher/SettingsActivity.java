@@ -17,6 +17,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.SharedPreferences;
+import android.content.Intent;
+import android.provider.Settings;
 
 public final class SettingsActivity extends Activity {
     private static final int BG = Color.rgb(244, 245, 250);
@@ -78,6 +80,26 @@ public final class SettingsActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
+
+        addSection(content, "Home app");
+        TextView defaultHome = text("Choose default Home app", 14, ACCENT, true);
+        defaultHome.setGravity(Gravity.CENTER);
+        defaultHome.setMinimumHeight(dp(48));
+        defaultHome.setPadding(dp(16), dp(12), dp(16), dp(12));
+        GradientDrawable homeBackground = new GradientDrawable();
+        homeBackground.setColor(Color.argb(218, 255, 255, 255));
+        homeBackground.setCornerRadius(dp(18));
+        homeBackground.setStroke(dp(1), Color.rgb(225, 228, 239));
+        defaultHome.setBackground(homeBackground);
+        defaultHome.setContentDescription("Open Android default Home app settings");
+        defaultHome.setOnClickListener(view -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+            } catch (Exception error) {
+                Toast.makeText(this, "Home app settings are unavailable", Toast.LENGTH_SHORT).show();
+            }
+        });
+        content.addView(defaultHome);
 
         addSection(content, "Display");
         addSwitch(content, "Show clock", "Display the live clock on the home screen.",
