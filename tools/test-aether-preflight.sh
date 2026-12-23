@@ -29,7 +29,7 @@ for entry in entries:
 PY
 
 OUTPUT="$(TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh")"
-printf '%s\\n' "$OUTPUT"
+printf '%s\n' "$OUTPUT"
 
 grep -Fq "AVB flags 3 disable verification and hashtree" <<< "$OUTPUT"
 grep -Fq "AOSP test AVB private key path is still configured" <<< "$OUTPUT"
