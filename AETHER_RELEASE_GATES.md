@@ -119,3 +119,14 @@ Do not call a build stable until these functions have been tested on the exact D
 - **Release-verified**: signing, AVB, recovery, OTA, rollback, and installation documentation all passed end-to-end validation.
 
 Do not promote a status without recorded evidence.
+
+
+## AVB implementation references
+
+The AVB fallback finding above was checked against the exact platform branch used by this device tree's LineageOS 23.2 dependency:
+
+- [LineageOS android_build — core/Makefile, lineage-23.2](https://github.com/LineageOS/android_build/blob/lineage-23.2/core/Makefile): when `BOARD_AVB_ENABLE := true` and `BOARD_AVB_KEY_PATH` is unset, the build sets `BOARD_AVB_ALGORITHM := SHA256_RSA4096` and `BOARD_AVB_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem`. The same file requires a dedicated recovery key when non-A/B recovery images are built.
+- [LineageOS android_build — core/board_config.mk, lineage-23.2](https://github.com/LineageOS/android_build/blob/lineage-23.2/core/board_config.mk): confirms the device AVB key variables are consumed as board configuration variables.
+- [LineageOS android_external_avb — README, lineage-23.2](https://github.com/LineageOS/android_external_avb/blob/lineage-23.2/README.md): documents vbmeta descriptors, chained partitions, rollback protection, and AVB's trust model.
+
+These references explain build-system behavior; they do not establish which AVB public key the Nord 2 bootloader trusts. That must be established from device-specific bootloader/firmware evidence before changing the root key or attempting locked-state verification.
