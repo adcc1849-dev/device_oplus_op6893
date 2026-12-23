@@ -36,6 +36,21 @@ BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 3
         assert values["BOARD_AVB_ALGORITHM"] == "SHA256_RSA4096"
         assert AUDIT.audit_values(values) == []
 
+        assignments = """BOARD_AVB_ENABLE := false
+BOARD_AVB_ENABLE := true
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS := --flags 3
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS := --flags 0
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --foo
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS ?= --flags 3
+"""
+        path.write_text(assignments, encoding="utf-8")
+        values = AUDIT.read_make_vars(path)
+        assert values["BOARD_AVB_ENABLE"] == "true", values
+        assert values["BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS"] == "--flags 0 --foo", values
+        assert not any("disable hashtree and verification" in item
+                       for item in AUDIT.audit_values(values))
+
+
         unsupported = valid.replace(
             "BOARD_AVB_ALGORITHM := SHA256_RSA4096",
             "BOARD_AVB_ALGORITHM := UNSUPPORTED"
