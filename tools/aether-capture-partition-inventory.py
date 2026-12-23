@@ -105,7 +105,7 @@ def main():
     sizes, variables = parse_fastboot(args.fastboot)
     logical, block_devices, block_device_sizes = parse_lpdump(args.lpdump)
     direct = set(sizes) | block_devices
-    current_slot = variables.get("current-slot", "")
+    current_slot = (variables.get("current-slot", "").strip().lower() or "none")
     slot_partitions = sorted(name for name in direct if re.search(r"_[ab]$", name, re.IGNORECASE))
     slot_value = current_slot.lower()
     slot_topology = "a/b" if slot_value in {"a", "b", "_a", "_b"} or slot_partitions else "a-only"
@@ -126,6 +126,8 @@ def main():
         blockers.append("fastboot evidence must come from bootloader fastboot (is-userspace=no), not fastbootd")
     if slot_topology != "a-only":
         blockers.append("device reports A/B slot topology but this device tree is configured for recovery-based non-A/B OTA")
+    if slot_value not in {"none", "n/a", "not-applicable", "a", "b", "_a", "_b"}:
+        blockers.append("fastboot current-slot value is unrecognized: " + current_slot)
     current_slot = variables.get("current-slot")
     if current_slot is None:
         blockers.append("fastboot current-slot state is missing; capture an explicit getvar current-slot response")
