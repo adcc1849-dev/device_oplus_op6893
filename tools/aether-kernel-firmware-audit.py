@@ -155,6 +155,13 @@ def main():
                     ).stdout.strip()
                     if evidence.get("kernel_commit") != actual_commit:
                         blockers.append("security evidence kernel_commit does not match the checked-out kernel source HEAD")
+                    working_tree = subprocess.run(
+                        ["git", "-C", str(args.kernel_source), "status", "--porcelain",
+                         "--untracked-files=all"],
+                        check=True, capture_output=True, text=True, timeout=15,
+                    ).stdout
+                    if working_tree.strip():
+                        blockers.append("kernel source checkout is dirty; release evidence requires a clean, immutable source tree")
                 except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
                     blockers.append(f"could not verify kernel source Git HEAD: {error}")
 
