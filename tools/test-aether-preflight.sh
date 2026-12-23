@@ -57,17 +57,27 @@ PY
 OUTPUT="$(TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh")"
 printf '%s\n' "$OUTPUT"
 
-grep -Fq "Camera sensor/tuning provenance audit completed; on-device compatibility remains a release evidence gate" <<< "$OUTPUT"
-grep -Fq "Active camera sensors: gc02m1b, imx355, imx615, imx766" <<< "$OUTPUT"
-grep -Fq "Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries" <<< "$OUTPUT"
-grep -Fq "AVB flags 3 disable hashtree and verification" <<< "$OUTPUT"
-grep -Fq "AOSP test AVB private key path is still configured" <<< "$OUTPUT"
-grep -Fq "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem" <<< "$OUTPUT"
-grep -Fq "OTA releasetools writes boot-chain images unconditionally" <<< "$OUTPUT"
-grep -Fq "Vendor SPL is pinned to 2025-07-05" <<< "$OUTPUT"
-grep -Fq "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required" <<< "$OUTPUT"
-grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
-grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
+assert_output_contains() {
+    local expected="$1"
+    if [[ "$OUTPUT" != *"$expected"* ]]; then
+        echo "Missing preflight output: $expected" >&2
+        printf '%s\\n' "$OUTPUT" >&2
+        exit 1
+    fi
+}
+
+
+assert_output_contains "Camera sensor/tuning provenance audit completed; on-device compatibility remains a release evidence gate"
+assert_output_contains "Active camera sensors: gc02m1b, imx355, imx615, imx766"
+assert_output_contains "Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries"
+assert_output_contains "AVB flags 3 disable hashtree and verification"
+assert_output_contains "AOSP test AVB private key path is still configured"
+assert_output_contains "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem"
+assert_output_contains "OTA releasetools writes boot-chain images unconditionally"
+assert_output_contains "Vendor SPL is pinned to 2025-07-05"
+assert_output_contains "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required"
+assert_output_contains "No Google hotword enrollment components or permission grants are copied"
+assert_output_contains "No Google-specific SELinux domain or hotword permission residue remains"
 grep -Fq 'AETHER_KERNEL_SOURCE_REVISION :=' "$TEST_DEVICE_DIR/BoardConfig.mk"
 grep -Fq 'kernel_args+=(--expected-kernel-commit "$kernel_revision")' "$TEST_DEVICE_DIR/tools/aether-preflight.sh"
 grep -Fq '"$DEVICE_DIR/BoardConfig.mk"' "$TEST_DEVICE_DIR/tools/aether-preflight.sh"
