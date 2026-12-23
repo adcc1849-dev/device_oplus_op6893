@@ -72,6 +72,7 @@ grep -Fq "No Google-specific SELinux domain or hotword permission residue remain
 # A unified release preflight must fail closed without exact device/kernel evidence.
 RELEASE_OUTPUT="$(TARGET_PRODUCT=aether_op6893 AETHER_RELEASE=1 AETHER_AVB_RELEASE=1 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" 2>&1 || true)"
 for expected in \
+    "AETHER_RELEASE=1 requires AETHER_CAMERA_COMPATIBILITY_EVIDENCE" \
     "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE" \
     "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY" \
     "AETHER_RELEASE=1 requires AETHER_FASTBOOT_EVIDENCE" \
