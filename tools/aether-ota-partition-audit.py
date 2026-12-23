@@ -256,7 +256,7 @@ def main():
     if inventory_error:
         print(f"[BLOCKER] {inventory_error}")
         blockers += 1
-    if inventory is not None:
+    if inventory is not None and inventory_data is not None:
         missing_mounts = EXPECTED_LOGICAL_MOUNTS - fstab_logical_sources
         if missing_mounts:
             print("[BLOCKER] fstab is missing logical partition mount sources: "
