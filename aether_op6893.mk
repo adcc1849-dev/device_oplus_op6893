@@ -42,6 +42,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
 
 # Do not define PRODUCT_GMS_CLIENTID_BASE; AETHER ships without GMS.
 
-# AETHER Home is the product's default HOME activity.
+# AETHER Home is installed as a HOME candidate. Launcher3QuickStep may remain
+# present for system recents; Android may ask the user to choose a HOME app on first boot.
 PRODUCT_PACKAGES += \
     AetherLauncher
