@@ -93,6 +93,16 @@ def main():
         if result.returncode == 0 or "target_files_sha256 does not match" not in result.stdout:
             raise SystemExit("target-files hash mismatch was not rejected")
 
+        # GMS payloads are forbidden even if the evidence hashes are updated.
+        target, build_log, report, report_data = fixture(root)
+        with zipfile.ZipFile(target, "a") as archive:
+            archive.writestr("PRODUCT/app/PrebuiltGmsCore/PrebuiltGmsCore.apk", b"synthetic GMS fixture")
+        report_data["target_files_sha256"] = digest(target)
+        report.write_text(json.dumps(report_data, indent=2), encoding="utf-8")
+        result = invoke(target, build_log, report)
+        if result.returncode == 0 or "disallowed GMS payload" not in result.stdout:
+            raise SystemExit("GMS payload in target-files was not rejected")
+
         # Restore a fresh valid target-files package and test an incomplete device matrix.
         target, build_log, report, report_data = fixture(root)
         report_data["tests"]["camera"] = "failed"
