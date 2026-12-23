@@ -13,6 +13,10 @@ TUNING_RE = re.compile(
     r"^odm/lib64/([a-z0-9]+)_mipi_(?:raw|mono)_?\d*_tuning\.so$",
     re.IGNORECASE,
 )
+CAMERA_MODE_RE = re.compile(
+    r"^odm/lib64/libCamera_([a-z0-9]+)mipi(?:raw|mono)(20\d{3})_",
+    re.IGNORECASE,
+)
 ALIASES = {"gco2m1b": "gc02m1b"}
 
 def normalize(name):
@@ -50,24 +54,39 @@ def main():
 
     tuning_sensors = set()
     tuning_projects = {}
+    camera_mode_sensors = set()
+    camera_mode_projects = {}
     for raw in manifest:
         path = raw.split("|", 1)[0].strip()
         match = TUNING_RE.match(path)
-        if not match:
-            continue
-        sensor = normalize(match.group(1))
-        tuning_sensors.add(sensor)
-        project_ids = re.findall(r"(?<!\d)(20\d{3})(?!\d)", path)
-        tuning_projects.setdefault(sensor, set()).update(project_ids)
+        if match:
+            sensor = normalize(match.group(1))
+            tuning_sensors.add(sensor)
+            project_ids = re.findall(r"(?<!\d)(20\d{3})(?!\d)", path)
+            tuning_projects.setdefault(sensor, set()).update(project_ids)
+        mode_match = CAMERA_MODE_RE.match(path)
+        if mode_match:
+            sensor = normalize(mode_match.group(1))
+            camera_mode_sensors.add(sensor)
+            camera_mode_projects.setdefault(sensor, set()).add(mode_match.group(2))
 
     missing = sorted(active_sensors - tuning_sensors)
     extra = sorted(tuning_sensors - active_sensors)
+    missing_modes = sorted(active_sensors - camera_mode_sensors)
+    extra_modes = sorted(camera_mode_sensors - active_sensors)
     if missing:
         blockers.append("active camera sensors lack matching ODM tuning blobs: " + ", ".join(missing))
+    if missing_modes:
+        blockers.append("active camera sensors lack sensor-specific mode libraries: " + ", ".join(missing_modes))
 
     print(f"Device camera project: {project or '<missing>'}")
     print("Active camera sensors: " + (", ".join(sorted(active_sensors)) or "<none>"))
     print("ODM tuning sensors: " + (", ".join(sorted(tuning_sensors)) or "<none>"))
+    print("Camera mode-library sensors: " + (", ".join(sorted(camera_mode_sensors)) or "<none>"))
+    print("Camera mode-library tags: " + (", ".join(
+        f"{sensor}={'+'.join(sorted(ids))}"
+        for sensor, ids in sorted(camera_mode_projects.items())
+    ) or "<none>"))
     print("Tuning-family tags: " + (", ".join(
         f"{sensor}={'+'.join(sorted(ids)) or 'untagged'}"
         for sensor, ids in sorted(tuning_projects.items())
@@ -75,8 +94,10 @@ def main():
     if extra:
         print("[REVIEW] ODM tuning blobs not referenced by CameraHWConfiguration sensorIdx: " + ", ".join(extra))
         print("[INFO] Confirm these are unused alternatives before removing them; do not prune proprietary blobs by filename alone.")
-    if not missing and active_sensors:
-        print("[PASS] Every active camera sensor in CameraHWConfiguration has a matching ODM tuning blob.")
+    if extra_modes:
+        print("[REVIEW] Sensor-specific camera mode libraries not referenced by CameraHWConfiguration sensorIdx: " + ", ".join(extra_modes))
+    if not missing and not missing_modes and active_sensors:
+        print("[PASS] Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries.")
     for blocker in blockers:
         print("[BLOCKER] " + blocker)
     if args.release and blockers:
