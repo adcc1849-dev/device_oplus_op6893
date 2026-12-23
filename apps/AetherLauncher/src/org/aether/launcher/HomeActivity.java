@@ -22,6 +22,8 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -192,6 +194,8 @@ public final class HomeActivity extends Activity {
 
         search = new EditText(this);
         search.setSingleLine(true);
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        search.setContentDescription("Search installed apps");
         search.setTextSize(15);
         search.setHint(getString(R.string.search_hint));
         search.setHintTextColor(MUTED);
@@ -253,6 +257,19 @@ public final class HomeActivity extends Activity {
                 renderApps(s.toString());
             }
             @Override public void afterTextChanged(Editable e) {}
+        });
+        search.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH
+                    || actionId == EditorInfo.IME_ACTION_DONE) {
+                InputMethodManager input = (InputMethodManager)
+                        getSystemService(INPUT_METHOD_SERVICE);
+                if (input != null) {
+                    input.hideSoftInputFromWindow(search.getWindowToken(), 0);
+                }
+                search.clearFocus();
+                return true;
+            }
+            return false;
         });
         setContentView(root);
     }
