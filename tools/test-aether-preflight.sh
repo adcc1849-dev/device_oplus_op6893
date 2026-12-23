@@ -70,7 +70,7 @@ assert_output_contains() {
 assert_output_contains "Camera sensor/tuning provenance audit completed; on-device compatibility remains a release evidence gate"
 assert_output_contains "Active camera sensors: gc02m1b, imx355, imx615, imx766"
 assert_output_contains "Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries"
-assert_output_contains "AVB flags 3 disable hashtree and verification"
+assert_output_contains "AVB flags 3 disable verification and hashtree"
 assert_output_contains "AOSP test AVB private key path is still configured"
 assert_output_contains "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem"
 assert_output_contains "OTA releasetools writes boot-chain images unconditionally"
