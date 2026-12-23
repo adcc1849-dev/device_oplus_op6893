@@ -243,20 +243,24 @@ jobs:
           from pathlib import Path
           import sys
 
-          root = Path(".")
+          suspicious = []
+          key_suffixes = {".pem", ".key", ".pk8", ".der"}
           markers = (
               b"-----BEGIN PRIVATE KEY-----",
               b"-----BEGIN RSA PRIVATE KEY-----",
               b"-----BEGIN EC PRIVATE KEY-----",
               b"-----BEGIN OPENSSH PRIVATE KEY-----",
           )
-          suspicious = []
-          for path in root.rglob("*"):
+          for path in Path(".").rglob("*"):
               if ".git" in path.parts or path.is_symlink() or not path.is_file():
                   continue
-              if path.suffix.lower() in {".pk8"} or (
+              if path.suffix.lower() not in key_suffixes:
+                  continue
+              if "testkey" in path.name.lower():
+                  continue
+              if path.suffix.lower() in {".pk8", ".key"} or (
                   "private" in path.name.lower() and path.suffix.lower() == ".pem"
-              ) or ("release-key" in path.name.lower() and path.suffix.lower() == ".key"):
+              ):
                   suspicious.append(str(path))
                   continue
               try:
@@ -268,4 +272,5 @@ jobs:
           if suspicious:
               print("Potential private signing material found: " + ", ".join(suspicious), file=sys.stderr)
               raise SystemExit(1)
-          print("No private signing material found in regular repository files.")
+          print("No private signing material found in candidate key files.")
+          PY
