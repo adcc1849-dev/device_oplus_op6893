@@ -7,8 +7,10 @@
 package org.aether.launcher;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -44,6 +46,10 @@ public final class HomeActivity extends Activity {
     private LinearLayout root;
     private GridLayout grid;
     private EditText search;
+    private TextView layoutButton;
+    private int gridColumns = 4;
+    private int iconSizeDp = 48;
+    private int tileHeightDp = 102;
 
     private static final class AppEntry {
         final String label;
@@ -112,6 +118,11 @@ public final class HomeActivity extends Activity {
         subParams.topMargin = dp(3);
         root.addView(subtitle, subParams);
 
+        layoutButton = text("", 12, ACCENT, true);
+        layoutButton.setPadding(0, dp(12), 0, dp(4));
+        layoutButton.setOnClickListener(view -> showLayoutPicker());
+        root.addView(layoutButton);
+
         search = new EditText(this);
         search.setSingleLine(true);
         search.setTextSize(15);
@@ -119,7 +130,12 @@ public final class HomeActivity extends Activity {
         search.setHintTextColor(MUTED);
         search.setTextColor(INK);
         search.setPadding(dp(16), 0, dp(16), 0);
-        search.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        android.graphics.drawable.GradientDrawable searchBackground =
+                new android.graphics.drawable.GradientDrawable();
+        searchBackground.setColor(Color.WHITE);
+        searchBackground.setCornerRadius(dp(18));
+        searchBackground.setStroke(dp(1), Color.rgb(228, 230, 239));
+        search.setBackground(searchBackground);
         LinearLayout.LayoutParams searchParams =
                 new LinearLayout.LayoutParams(-1, dp(50));
         searchParams.topMargin = dp(22);
@@ -133,7 +149,7 @@ public final class HomeActivity extends Activity {
         root.addView(scroll, scrollParams);
 
         grid = new GridLayout(this);
-        grid.setColumnCount(4);
+        applyLayoutPreset();
         grid.setUseDefaultMargins(false);
         scroll.addView(grid, new ScrollView.LayoutParams(-1, -2));
 
@@ -145,6 +161,50 @@ public final class HomeActivity extends Activity {
             @Override public void afterTextChanged(Editable e) {}
         });
         setContentView(root);
+    }
+
+    private void applyLayoutPreset() {
+        SharedPreferences preferences = getSharedPreferences("aether_home", MODE_PRIVATE);
+        String preset = preferences.getString("home_layout", "simple");
+        if ("balanced".equals(preset)) {
+            gridColumns = 5;
+            iconSizeDp = 44;
+            tileHeightDp = 92;
+            layoutButton.setText("AETHER Balanced  ·  5 columns  ▾");
+        } else if ("dense".equals(preset)) {
+            gridColumns = 5;
+            iconSizeDp = 40;
+            tileHeightDp = 84;
+            layoutButton.setText("AETHER Dense  ·  5 columns  ▾");
+        } else {
+            gridColumns = 4;
+            iconSizeDp = 48;
+            tileHeightDp = 102;
+            layoutButton.setText("AETHER Simple  ·  4 columns  ▾");
+        }
+        if (grid != null) grid.setColumnCount(gridColumns);
+    }
+
+    private void showLayoutPicker() {
+        SharedPreferences preferences = getSharedPreferences("aether_home", MODE_PRIVATE);
+        String current = preferences.getString("home_layout", "simple");
+        int selected = "balanced".equals(current) ? 1 : ("dense".equals(current) ? 2 : 0);
+        String[] options = {
+                "AETHER Simple  ·  Spacious 4-column grid",
+                "AETHER Balanced  ·  5-column grid",
+                "AETHER Dense  ·  Compact 5-column grid"
+        };
+        String[] values = {"simple", "balanced", "dense"};
+        new AlertDialog.Builder(this)
+                .setTitle("Choose home layout")
+                .setSingleChoiceItems(options, selected, (dialog, which) -> {
+                    preferences.edit().putString("home_layout", values[which]).apply();
+                    applyLayoutPreset();
+                    renderApps(search == null ? "" : search.getText().toString());
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void loadApps() {
@@ -199,10 +259,10 @@ public final class HomeActivity extends Activity {
         icon.setImageDrawable(app.icon);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams iconParams =
-                new LinearLayout.LayoutParams(dp(48), dp(48));
+                new LinearLayout.LayoutParams(dp(iconSizeDp), dp(iconSizeDp));
         tile.addView(icon, iconParams);
 
-        TextView label = text(app.label, 11, INK, false);
+        TextView label = text(app.label, gridColumns >= 5 ? 10.5f : 11f, INK, false);
         label.setGravity(Gravity.CENTER);
         label.setMaxLines(2);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -212,8 +272,8 @@ public final class HomeActivity extends Activity {
         tile.addView(label, labelParams);
 
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-        params.width = (getResources().getDisplayMetrics().widthPixels - dp(40)) / 4;
-        params.height = dp(102);
+        params.width = (getResources().getDisplayMetrics().widthPixels - dp(40)) / gridColumns;
+        params.height = dp(tileHeightDp);
         tile.setLayoutParams(params);
         return tile;
     }
