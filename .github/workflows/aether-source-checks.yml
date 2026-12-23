@@ -881,6 +881,13 @@ jobs:
             echo "Partition capture unexpectedly accepted missing slot evidence" >&2
             exit 1
           fi
+          sed '/Maximum size:/d' "$temp/lpdump.txt" > "$temp/no_group_size_lpdump.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/fastboot.txt" --lpdump "$temp/no_group_size_lpdump.txt" \
+            --output "$temp/no_group_size_inventory.json"; then
+            echo "Partition capture unexpectedly accepted missing logical group size evidence" >&2
+            exit 1
+          fi
 
       - name: Link AETHER Home Android resources and compile Java
         run: |
