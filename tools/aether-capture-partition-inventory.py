@@ -56,8 +56,10 @@ def parse_lpdump(path):
     logical = set()
     block_devices = set()
     block_device_sizes = {}
+    group_sizes = {}
     section = ""
     current_device = None
+    current_group = None
     for line in text.splitlines():
         normalized = line.strip().lower()
         if normalized.startswith("partition table"):
@@ -67,15 +69,25 @@ def parse_lpdump(path):
         if normalized.startswith("group table"):
             section = "groups"
             current_device = None
+            current_group = None
             continue
         if normalized.startswith("block device table"):
             section = "block_devices"
             current_device = None
+            current_group = None
             continue
         if section == "partitions":
             match = NAME_RE.match(line)
             if match:
                 logical.add(match.group(1))
+        if section == "groups":
+            match = NAME_RE.match(line)
+            if match:
+                current_group = match.group(1)
+                continue
+            size_match = GROUP_SIZE_RE.match(line)
+            if current_group and size_match:
+                group_sizes[current_group] = int(size_match.group(1))
         if section == "block_devices":
             match = BLOCK_DEVICE_RE.match(line)
             if match:
@@ -85,7 +97,7 @@ def parse_lpdump(path):
             size_match = re.match(r"^\s*Size:\s*([0-9]+)\s+bytes\s*$", line, re.IGNORECASE)
             if current_device and size_match:
                 block_device_sizes[current_device] = int(size_match.group(1))
-    return logical, block_devices, block_device_sizes
+    return logical, block_devices, block_device_sizes, group_sizes
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -103,7 +115,7 @@ def main():
             return 2
 
     sizes, variables = parse_fastboot(args.fastboot)
-    logical, block_devices, block_device_sizes = parse_lpdump(args.lpdump)
+    logical, block_devices, block_device_sizes, group_sizes = parse_lpdump(args.lpdump)
     direct = set(sizes) | block_devices
     current_slot = (variables.get("current-slot", "").strip().lower() or "none")
     slot_partitions = sorted(name for name in direct if re.search(r"_[ab]$", name, re.IGNORECASE))
@@ -145,9 +157,11 @@ def main():
         blockers.append("lpdump does not identify the super block device")
     if block_device_sizes.get("super", 0) <= 0:
         blockers.append("lpdump does not provide a positive byte size for the super block device")
+    if group_sizes.get("main", 0) <= 0:
+        blockers.append("lpdump does not provide a positive maximum size for the main logical partition group")
 
     inventory = {
-        "schema_version": 1,
+        "schema_version": 2,
         "device_codename": "denniz",
         "fastboot_product": product,
         "bootloader_unlocked": variables.get("unlocked"),
@@ -159,6 +173,7 @@ def main():
         "direct_partitions": sorted(direct),
         "partition_sizes_bytes": dict(sorted(sizes.items())),
         "logical_partitions": sorted(logical),
+        "logical_partition_group_sizes_bytes": dict(sorted(group_sizes.items())),
         "super_block_devices": sorted(block_devices),
         "super_block_device_sizes_bytes": dict(sorted(block_device_sizes.items())),
         "required_direct_partitions": sorted(REQUIRED_DIRECT),
