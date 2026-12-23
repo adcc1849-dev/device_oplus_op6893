@@ -76,6 +76,9 @@ def read_target_files(path, blockers):
             member = "IMAGES/" + image
             if member not in name_set:
                 blockers.append(f"target-files package is missing {member}")
+        for member in REQUIRED_TARGET_FILES + tuple("IMAGES/" + image for image in REQUIRED_IMAGES):
+            if member in name_set and archive.getinfo(member).file_size <= 0:
+                blockers.append(f"target-files package contains an empty required artifact: {member}")
 
         for name in names:
             if any(marker.lower() in name.lower() for marker in GMS_MARKERS):
