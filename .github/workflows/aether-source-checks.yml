@@ -311,6 +311,12 @@ jobs:
           python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
             --camera-config "$camera_config" --compatibility-evidence "$camera_evidence" \
             --runtime-test-report "$camera_runtime_report" --allow-synthetic-evidence --release | tee camera-audit.txt
+          if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
+            --camera-config "$camera_config" --compatibility-evidence "$camera_evidence" \
+            --runtime-test-report "$camera_runtime_report" --release; then
+            echo "Camera release audit unexpectedly accepted synthetic CI evidence without the explicit test-only override" >&2
+            exit 1
+          fi
           grep -Fq 'Device camera project: 20827' camera-audit.txt
           grep -Fq 'Active camera sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
           grep -Fq 'Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries' camera-audit.txt
