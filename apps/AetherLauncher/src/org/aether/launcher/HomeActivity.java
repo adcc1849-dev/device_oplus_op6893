@@ -70,12 +70,15 @@ public final class HomeActivity extends Activity {
         final String packageName;
         final String className;
         final Drawable icon;
+        final int category;
 
-        AppEntry(String label, String packageName, String className, Drawable icon) {
+        AppEntry(String label, String packageName, String className, Drawable icon,
+                 int category) {
             this.label = label;
             this.packageName = packageName;
             this.className = className;
             this.icon = icon;
+            this.category = category;
         }
     }
 
