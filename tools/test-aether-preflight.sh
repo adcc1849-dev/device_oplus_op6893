@@ -17,7 +17,7 @@ mkdir -p "$TEST_DEVICE_DIR" \
 cp -a "$SOURCE_DEVICE_DIR/." "$TEST_DEVICE_DIR/"
 : > "$TMP_ROOT/vendor/oplus/op6893/op6893-vendor.mk"
 mkdir -p "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init"
-printf '    chmod 0666 /data/vendor/camera_update/reservetuningbin0\\n' > "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
+printf '    chmod 0666 /data/vendor/camera_update/reservetuningbin0\n' > "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
 : > "$TMP_ROOT/kernel/oplus/mt6893/Makefile"
 
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT" <<'PY'
@@ -84,7 +84,7 @@ mv "$TMP_ROOT/fstab.mt6893.zram-good" "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893
 
 # Unreviewed world-writable paths in extracted vendor init must fail preflight.
 cp "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc" "$TMP_ROOT/camera-init.good"
-printf '    chmod 0666 /dev/aether_unreviewed\\n' >> "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
+printf '    chmod 0666 /dev/aether_unreviewed\n' >> "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
 if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
     echo "Preflight unexpectedly accepted an unreviewed vendor world-writable path" >&2
     exit 1
@@ -128,7 +128,7 @@ mv "$TMP_ROOT/BoardConfig.mk.selinux-good" "$TEST_DEVICE_DIR/BoardConfig.mk"
 
 # Malformed VINTF XML must fail preflight.
 cp "$TEST_DEVICE_DIR/configs/vintf/manifest.xml" "$TMP_ROOT/vintf-manifest.good"
-printf '%s\\n' '<manifest' > "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
+printf '%s\n' '<manifest' > "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
 if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
     echo "Preflight unexpectedly accepted malformed VINTF XML" >&2
     exit 1
