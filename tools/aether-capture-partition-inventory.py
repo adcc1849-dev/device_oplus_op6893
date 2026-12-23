@@ -39,7 +39,11 @@ def parse_fastboot(path):
         match = PARTITION_SIZE_RE.search(line)
         if match:
             try:
-                sizes[match.group(1)] = int(match.group(2), 0)
+                name, size = match.group(1), int(match.group(2), 0)
+                if name in sizes and sizes[name] != size:
+                    sizes[name] = 0
+                else:
+                    sizes[name] = size
             except ValueError:
                 pass
             continue
@@ -88,7 +92,11 @@ def parse_lpdump(path):
                 continue
             size_match = GROUP_SIZE_RE.match(line)
             if current_group and size_match:
-                group_sizes[current_group] = int(size_match.group(1))
+                size = int(size_match.group(1))
+                if current_group in group_sizes and group_sizes[current_group] != size:
+                    group_sizes[current_group] = 0
+                else:
+                    group_sizes[current_group] = size
         if section == "block_devices":
             match = BLOCK_DEVICE_RE.match(line)
             if match:
@@ -97,7 +105,11 @@ def parse_lpdump(path):
                 continue
             size_match = re.match(r"^\s*Size:\s*([0-9]+)\s+bytes\s*$", line, re.IGNORECASE)
             if current_device and size_match:
-                block_device_sizes[current_device] = int(size_match.group(1))
+                size = int(size_match.group(1))
+                if current_device in block_device_sizes and block_device_sizes[current_device] != size:
+                    block_device_sizes[current_device] = 0
+                else:
+                    block_device_sizes[current_device] = size
     return logical, block_devices, block_device_sizes, group_sizes
 
 def main():
