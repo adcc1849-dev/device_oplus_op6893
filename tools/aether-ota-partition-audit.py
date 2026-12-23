@@ -79,7 +79,7 @@ def read_inventory(path):
         age = datetime.datetime.now(datetime.timezone.utc) - captured_at.astimezone(datetime.timezone.utc)
         if age.total_seconds() < 0 or age > datetime.timedelta(days=30):
             raise ValueError("partition inventory must be captured within the last 30 days")
-        return names, "json", data, data
+        return names, "json", data
 
     names = set()
     for raw in raw_text.splitlines():
@@ -94,7 +94,7 @@ def read_inventory(path):
         token = token.removeprefix("/dev/block/by-name/")
         if token and re.fullmatch(r"[A-Za-z0-9_]+", token):
             names.add(token)
-    return names, "text", None, None
+    return names, "text", None
 
 def read_board_sizes(path):
     text = Path(path).read_text(encoding="utf-8")
@@ -144,6 +144,8 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
         errors.append("bootloader unlocked state does not match raw fastboot evidence")
     if variables.get("secure") != inventory.get("bootloader_secure"):
         errors.append("bootloader secure state does not match raw fastboot evidence")
+    if variables.get("is-userspace") != inventory.get("fastboot_is_userspace"):
+        errors.append("fastboot mode does not match raw fastboot evidence")
     return errors
 
 def main():
