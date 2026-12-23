@@ -309,4 +309,22 @@ assert len(udfps) == 3 and udfps[2] > 0
 assert 0 <= udfps[0] < 1080 and 0 <= udfps[1] < 2400
 PY
 
+
+# Every shipped permission and runtime-overlay XML must remain well-formed.
+python3 - "$TEST_DEVICE_DIR" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+root = Path(sys.argv[1])
+files = sorted(
+    path
+    for directory in (root / "configs/permissions", root / "rro_overlays")
+    for path in directory.rglob("*.xml")
+)
+assert files, "No permission or overlay XML files found"
+for path in files:
+    ET.parse(path)
+print(f"Parsed {len(files)} permission and overlay XML files.")
+PY
+
 echo "Preflight positive, warning, and negative tests passed."
