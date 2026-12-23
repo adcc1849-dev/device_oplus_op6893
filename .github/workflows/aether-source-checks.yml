@@ -123,6 +123,11 @@ jobs:
               print(f"Parsed {path}")
           print(f"Parsed {manifest_path}")
           PY
+          python3 -m py_compile tools/aether-vintf-structure-audit.py
+          python3 tools/aether-vintf-structure-audit.py \
+            --manifest configs/vintf/manifest.xml \
+            --device-matrix configs/vintf/device_framework_matrix.xml \
+            --framework-matrix configs/vintf/framework_compatibility_matrix.xml
 
       - name: Verify database durability defaults
         run: |
