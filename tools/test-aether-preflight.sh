@@ -68,6 +68,8 @@ grep -Fq "Vendor SPL is pinned to 2025-07-05" <<< "$OUTPUT"
 grep -Fq "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required" <<< "$OUTPUT"
 grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
+grep -Fq 'AETHER_KERNEL_SOURCE_REVISION :=' "$TEST_DEVICE_DIR/BoardConfig.mk"
+grep -Fq 'kernel_args+=(--expected-kernel-commit "$kernel_revision")' "$TEST_DEVICE_DIR/tools/aether-preflight.sh"
 if [[ "$(grep -c 'camera_args+=(--runtime-test-report' "$TEST_DEVICE_DIR/tools/aether-preflight.sh")" -ne 1 ]]; then
     echo "Camera release preflight must pass exactly one runtime report" >&2
     exit 1
