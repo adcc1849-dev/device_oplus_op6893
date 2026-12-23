@@ -73,6 +73,8 @@ grep -Fq "No Google-specific SELinux domain or hotword permission residue remain
 RELEASE_OUTPUT="$(TARGET_PRODUCT=aether_op6893 AETHER_RELEASE=1 AETHER_AVB_RELEASE=1 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" 2>&1 || true)"
 grep -Fq "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE" <<< "$RELEASE_OUTPUT"
 grep -Fq "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY" <<< "$RELEASE_OUTPUT"
+! grep -Fq "Kernel and firmware evidence passed release audit" <<< "$RELEASE_OUTPUT"
+! grep -Fq "OTA image destinations match the supplied device partition inventory" <<< "$RELEASE_OUTPUT"
 
 
 # Launcher3 must expose exactly three AETHER home-grid choices.
