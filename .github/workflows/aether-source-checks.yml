@@ -62,6 +62,23 @@ jobs:
           print(f"Validated {len(dependencies)} dependency entries.")
           PY
 
+      - name: Validate VINTF XML syntax
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          for path in (
+              Path("configs/vintf/manifest.xml"),
+              Path("configs/vintf/device_framework_matrix.xml"),
+              Path("configs/vintf/framework_compatibility_matrix.xml"),
+          ):
+              root = ET.parse(path).getroot()
+              assert root.tag in ("manifest", "compatibility-matrix"), (path, root.tag)
+              assert root.get("version"), f"Missing VINTF version: {path}"
+              print(f"Parsed {path}")
+          PY
+
       - name: Verify AETHER product registration
         run: |
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
