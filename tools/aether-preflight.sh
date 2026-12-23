@@ -220,6 +220,29 @@ fi
 
 # LineageOS build/make 23.2 defaults BOARD_AVB_KEY_PATH to the AOSP
 # testkey_rsa4096.pem when the device does not define it.
+# Keep userdata on POSIX fsync semantics and avoid unsupported ZRAM writeback.
+if [[ -f "$DEVICE_DIR/rootdir/etc/fstab.mt6893" ]]; then
+    userdata_line="$(grep -E '^[[:space:]]*/dev/block/by-name/userdata[[:space:]]' "$DEVICE_DIR/rootdir/etc/fstab.mt6893" || true)"
+    if [[ -z "$userdata_line" ]] || ! grep -Fq 'fsync_mode=posix' <<< "$userdata_line" || grep -Fq 'fsync_mode=nobarrier' <<< "$userdata_line"; then
+        fail "userdata must use F2FS POSIX fsync semantics"
+    else
+        pass "userdata F2FS fsync policy is POSIX"
+    fi
+    zram_line="$(grep -E '^[[:space:]]*/dev/block/zram0[[:space:]]' "$DEVICE_DIR/rootdir/etc/fstab.mt6893" || true)"
+    if grep -Fq 'zram_backingdev_size' <<< "$zram_line"; then
+        fail "ZRAM backing-store allocation requires explicit kernel writeback support"
+    else
+        pass "ZRAM fstab does not request an unsupported backing store"
+    fi
+else
+    fail "Missing rootdir/etc/fstab.mt6893"
+fi
+if ! grep -Fq '<bool name="config_zramWriteback">false</bool>' "$DEVICE_DIR/rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml"; then
+    fail "ZRAM writeback must remain disabled until kernel support is verified"
+else
+    pass "ZRAM writeback is disabled for the current kernel configuration"
+fi
+
 if ! grep -Eq '^[[:space:]]*BOARD_AVB_KEY_PATH[[:space:]]*[:?+]?=' "$DEVICE_DIR/BoardConfig.mk"; then
     warn "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem"
 elif grep -Fq 'external/avb/test/data/testkey_rsa4096.pem' "$DEVICE_DIR/BoardConfig.mk"; then
