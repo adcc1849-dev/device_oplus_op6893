@@ -58,6 +58,7 @@ def main():
     parser.add_argument("--selinux-policy-manifest", type=Path)
     parser.add_argument("--vintf-report", type=Path)
     parser.add_argument("--kernel-source", type=Path)
+    parser.add_argument("--expected-kernel-commit")
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
 
@@ -188,6 +189,11 @@ def main():
                 blockers.append("cve_review_date must use YYYY-MM-DD format")
         if version and evidence.get("kernel_version") != version:
             blockers.append("security evidence kernel_version does not match the kernel Makefile")
+        if args.expected_kernel_commit is not None:
+            if not re.fullmatch(r"[0-9a-fA-F]{40}", args.expected_kernel_commit):
+                blockers.append("--expected-kernel-commit must be a full 40-character Git SHA")
+        elif args.release:
+            blockers.append("release mode requires the pinned expected kernel revision from BoardConfig.mk")
         if args.release:
             if args.kernel_source is None or not args.kernel_source.is_dir():
                 blockers.append("release mode requires the exact kernel source checkout via --kernel-source")
@@ -199,6 +205,8 @@ def main():
                     ).stdout.strip()
                     if evidence.get("kernel_commit") != actual_commit:
                         blockers.append("security evidence kernel_commit does not match the checked-out kernel source HEAD")
+                    if args.expected_kernel_commit and actual_commit.lower() != args.expected_kernel_commit.lower():
+                        blockers.append("checked-out kernel source HEAD does not match the pinned BoardConfig.mk revision")
                     working_tree = subprocess.run(
                         ["git", "-C", str(args.kernel_source), "status", "--porcelain",
                          "--untracked-files=all"],
