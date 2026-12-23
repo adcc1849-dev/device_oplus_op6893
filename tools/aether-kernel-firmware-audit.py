@@ -131,6 +131,37 @@ def main():
     for item in reviews:
         print("[REVIEW] " + item)
 
+    actual_kernel_commit = None
+    if args.expected_kernel_commit is not None:
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", args.expected_kernel_commit):
+            blockers.append("--expected-kernel-commit must be a full 40-character Git SHA")
+    elif args.release:
+        blockers.append("release mode requires the pinned expected kernel revision from BoardConfig.mk")
+    if args.kernel_source is not None:
+        if not args.kernel_source.is_dir():
+            if args.release:
+                blockers.append("release mode requires the exact kernel source checkout via --kernel-source")
+        else:
+            try:
+                actual_kernel_commit = subprocess.run(
+                    ["git", "-C", str(args.kernel_source), "rev-parse", "HEAD"],
+                    check=True, capture_output=True, text=True, timeout=15,
+                ).stdout.strip()
+                if args.expected_kernel_commit and actual_kernel_commit.lower() != args.expected_kernel_commit.lower():
+                    blockers.append("checked-out kernel source HEAD does not match the pinned BoardConfig.mk revision")
+                if args.release:
+                    working_tree = subprocess.run(
+                        ["git", "-C", str(args.kernel_source), "status", "--porcelain",
+                         "--untracked-files=all"],
+                        check=True, capture_output=True, text=True, timeout=15,
+                    ).stdout
+                    if working_tree.strip():
+                        blockers.append("kernel source checkout is dirty; release evidence requires a clean, immutable source tree")
+            except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                blockers.append(f"could not verify kernel source Git HEAD: {error}")
+    elif args.release:
+        blockers.append("release mode requires the exact kernel source checkout via --kernel-source")
+
     evidence = None
     if args.security_evidence and args.security_evidence.is_file():
         try:
@@ -189,33 +220,8 @@ def main():
                 blockers.append("cve_review_date must use YYYY-MM-DD format")
         if version and evidence.get("kernel_version") != version:
             blockers.append("security evidence kernel_version does not match the kernel Makefile")
-        if args.expected_kernel_commit is not None:
-            if not re.fullmatch(r"[0-9a-fA-F]{40}", args.expected_kernel_commit):
-                blockers.append("--expected-kernel-commit must be a full 40-character Git SHA")
-        elif args.release:
-            blockers.append("release mode requires the pinned expected kernel revision from BoardConfig.mk")
-        if args.release:
-            if args.kernel_source is None or not args.kernel_source.is_dir():
-                blockers.append("release mode requires the exact kernel source checkout via --kernel-source")
-            else:
-                try:
-                    actual_commit = subprocess.run(
-                        ["git", "-C", str(args.kernel_source), "rev-parse", "HEAD"],
-                        check=True, capture_output=True, text=True, timeout=15,
-                    ).stdout.strip()
-                    if evidence.get("kernel_commit") != actual_commit:
-                        blockers.append("security evidence kernel_commit does not match the checked-out kernel source HEAD")
-                    if args.expected_kernel_commit and actual_commit.lower() != args.expected_kernel_commit.lower():
-                        blockers.append("checked-out kernel source HEAD does not match the pinned BoardConfig.mk revision")
-                    working_tree = subprocess.run(
-                        ["git", "-C", str(args.kernel_source), "status", "--porcelain",
-                         "--untracked-files=all"],
-                        check=True, capture_output=True, text=True, timeout=15,
-                    ).stdout
-                    if working_tree.strip():
-                        blockers.append("kernel source checkout is dirty; release evidence requires a clean, immutable source tree")
-                except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-                    blockers.append(f"could not verify kernel source Git HEAD: {error}")
+        if actual_kernel_commit and evidence.get("kernel_commit") != actual_kernel_commit:
+            blockers.append("security evidence kernel_commit does not match the checked-out kernel source HEAD")
 
     for item in blockers:
         print("[BLOCKER] " + item)
