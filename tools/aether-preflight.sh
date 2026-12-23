@@ -45,6 +45,7 @@ require_file "$DEVICE_DIR/evolution.dependencies"
 if command -v python3 >/dev/null 2>&1; then
     if python3 - "$DEVICE_DIR/evolution.dependencies" "$TOP" <<'PY'
 import json
+import os
 import sys
 
 with open(sys.argv[1], encoding="utf-8") as source:
@@ -78,7 +79,6 @@ for entry in dependencies:
     if remote is not None and not isinstance(remote, str):
         print(f"Invalid remote value for {target}: {remote!r}")
         raise SystemExit(1)
-    import os
     dependency_path = os.path.join(top, target)
     if not os.path.isdir(dependency_path):
         print(f"Dependency target is not synced: {target}")
