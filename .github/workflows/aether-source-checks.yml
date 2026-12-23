@@ -405,5 +405,9 @@ jobs:
                            "setSystemBarsAppearance", "TextClock", "showPinOptions", "renderDock", "dock_apps",
                            "Long-press an app to add it to your dock"):
               assert required in source, "Launcher source missing " + required
-          print("AETHER Home manifest, resources and app-discovery contract validated.")
+          assert source.count("private void renderDock()") == 1
+          assert source.count("private void showPinOptions(") == 1
+          assert "removeIf" in source and "Collections.sort(orderedPackages)" in source
+          assert source.count("private LinearLayout dock;") == 1
+          print("AETHER Home manifest, resources, app discovery, persistent layout and favorites dock contract validated.")
           PY
