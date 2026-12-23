@@ -31,7 +31,7 @@ def read_inventory(path):
             data = json.loads(raw_text)
         except json.JSONDecodeError as error:
             raise ValueError(f"partition inventory JSON is invalid: {error}") from error
-        if not isinstance(data, dict) or data.get("schema_version") != 1:
+        if not isinstance(data, dict) or data.get("schema_version") != 2:
             raise ValueError("partition inventory JSON schema_version must be 1")
         if data.get("device_codename") != "denniz":
             raise ValueError("partition inventory is not identified as Nord 2 denniz")
@@ -63,6 +63,12 @@ def read_inventory(path):
         super_sizes = data.get("super_block_device_sizes_bytes")
         if not isinstance(super_sizes, dict) or not isinstance(super_sizes.get("super"), int) or isinstance(super_sizes.get("super"), bool) or super_sizes.get("super", 0) <= 0:
             raise ValueError("partition inventory must include a positive byte size for the super block device")
+        group_sizes = data.get("logical_partition_group_sizes_bytes")
+        if (not isinstance(group_sizes, dict)
+                or not isinstance(group_sizes.get("main"), int)
+                or isinstance(group_sizes.get("main"), bool)
+                or group_sizes.get("main", 0) <= 0):
+            raise ValueError("partition inventory must include a positive maximum size for the main logical partition group")
         if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
                    for name in list(direct) + list(logical)):
             raise ValueError("partition inventory contains invalid partition names")
@@ -163,7 +169,7 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     sizes, variables = module.parse_fastboot(fastboot_path)
-    logical, block_devices, block_device_sizes = module.parse_lpdump(lpdump_path)
+    logical, block_devices, block_device_sizes, group_sizes = module.parse_lpdump(lpdump_path)
     direct = set(sizes) | block_devices
     if direct != set(inventory.get("direct_partitions", [])):
         errors.append("direct partition list does not match raw fastboot/lpdump evidence")
@@ -173,6 +179,8 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
         errors.append("super block-device list does not match raw lpdump evidence")
     if block_device_sizes != inventory.get("super_block_device_sizes_bytes"):
         errors.append("super block-device sizes do not match raw lpdump evidence")
+    if group_sizes != inventory.get("logical_partition_group_sizes_bytes"):
+        errors.append("logical partition group sizes do not match raw lpdump evidence")
     if sizes != inventory.get("partition_sizes_bytes"):
         errors.append("partition sizes do not match raw fastboot getvar evidence")
     if variables.get("product") != inventory.get("fastboot_product"):
@@ -255,6 +263,7 @@ def main():
                 "dtbo": "BOARD_DTBOIMG_PARTITION_SIZE",
                 "userdata": "BOARD_USERDATAIMAGE_PARTITION_SIZE",
                 "super": "BOARD_SUPER_PARTITION_SIZE",
+                "main": "BOARD_MAIN_SIZE",
             }
             sizes = inventory_data.get("partition_sizes_bytes", {})
 
@@ -278,6 +287,8 @@ def main():
                 configured = board_sizes.get(variable)
                 actual = (inventory_data.get("super_block_device_sizes_bytes", {}).get("super")
                           if partition == "super" else
+                          inventory_data.get("logical_partition_group_sizes_bytes", {}).get("main")
+                          if partition == "main" else
                           sizes.get(partition) if isinstance(sizes, dict) else None)
                 try:
                     expected = int(configured, 0) if configured else None
