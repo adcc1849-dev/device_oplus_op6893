@@ -63,8 +63,12 @@ def main():
     else:
         config = parse_config(args.defconfig)
 
-    if args.kernel_config is not None and args.kernel_config.is_file():
-        effective_config = parse_config(args.kernel_config)
+    if args.kernel_config is not None:
+        if args.kernel_config.is_file():
+            effective_config = parse_config(args.kernel_config)
+        else:
+            effective_config = {}
+            blockers.append(f"generated kernel .config is missing: {args.kernel_config}")
     else:
         effective_config = config
         if args.release:
@@ -176,7 +180,7 @@ def main():
 
     for item in blockers:
         print("[BLOCKER] " + item)
-    if args.release and (args.kernel_source is None or args.kernel_config is None or blockers or reviews):
+    if args.release and (args.kernel_source is None or args.kernel_config is None\n                         or not args.kernel_config.is_file() or blockers or reviews):
         print(f"[BLOCKER] kernel/firmware release audit failed ({len(blockers)} blocker(s), {len(reviews)} review item(s))")
         return 1
     if blockers or reviews:
