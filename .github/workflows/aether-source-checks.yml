@@ -536,7 +536,7 @@ jobs:
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release
           kernel_fixture_commit="$(git -C "$temp/kernel" rev-parse HEAD)"
-          printf '\\n# source changed after evidence capture\\n' >> "$temp/kernel/Makefile"
+          echo '# source changed after evidence capture' >> "$temp/kernel/Makefile"
           git -C "$temp/kernel" add Makefile
           git -C "$temp/kernel" commit -qm "synthetic unreviewed kernel change"
           if python3 tools/aether-kernel-firmware-audit.py \
