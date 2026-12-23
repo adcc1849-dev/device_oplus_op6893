@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Verify Nord 2 camera project identity and active sensor-to-tuning coverage."""
 import argparse
+import hashlib
+import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 PROJECT_RE = re.compile(r"(?im)^\s*Project\s*=\s*(20\d{3})\s*$")
@@ -19,6 +22,78 @@ CAMERA_MODE_RE = re.compile(
 )
 ALIASES = {"gco2m1b": "gc02m1b"}
 
+RUNTIME_TESTS = (
+    "rear_photo", "rear_video", "front_photo", "front_video",
+    "lens_switching", "flash", "portrait", "night", "autofocus", "stabilization",
+)
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+def validate_compatibility_evidence(path, config_path, manifest_path, project,
+                                    active_sensors, camera_mode_projects):
+    errors = []
+    try:
+        evidence = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"camera compatibility evidence cannot be read: {error}"]
+    if not isinstance(evidence, dict) or evidence.get("schema_version") != 1:
+        return ["camera compatibility evidence schema_version must be 1"]
+    if evidence.get("device_codename") != "denniz":
+        errors.append("camera compatibility evidence must identify device denniz")
+    if str(evidence.get("device_project_id")) != str(project):
+        errors.append("camera compatibility evidence device_project_id does not match camera config")
+    if evidence.get("camera_config_sha256") != sha256_file(config_path):
+        errors.append("camera compatibility evidence camera_config_sha256 does not match extracted config")
+    if evidence.get("proprietary_files_sha256") != sha256_file(manifest_path):
+        errors.append("camera compatibility evidence proprietary_files_sha256 does not match blob manifest")
+    if evidence.get("active_sensor_ids") != sorted(active_sensors):
+        errors.append("camera compatibility evidence active_sensor_ids do not match CameraHWConfiguration")
+    expected_projects = {
+        sensor: sorted(camera_mode_projects.get(sensor, set()))
+        for sensor in sorted(active_sensors)
+    }
+    if evidence.get("mode_library_project_ids") != expected_projects:
+        errors.append("camera compatibility evidence mode_library_project_ids do not match proprietary blob tags")
+    physical = evidence.get("physical_sensor_ids")
+    if (not isinstance(physical, dict)
+            or set(physical) != set(active_sensors)
+            or not all(isinstance(value, str) and value.strip() for value in physical.values())):
+        errors.append("camera compatibility evidence must record a physical sensor ID for every active sensor")
+    if evidence.get("tested_on_device") is not True:
+        errors.append("camera compatibility evidence must confirm on-device testing")
+    if not isinstance(evidence.get("tested_build_fingerprint"), str) or not evidence["tested_build_fingerprint"].strip():
+        errors.append("camera compatibility evidence must identify the tested AETHER build fingerprint")
+    report_hash = evidence.get("runtime_test_report_sha256")
+    if not isinstance(report_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", report_hash):
+        errors.append("runtime_test_report_sha256 must be a 64-character lowercase SHA-256")
+    tests = evidence.get("runtime_tests")
+    if not isinstance(tests, dict):
+        errors.append("camera compatibility evidence must include runtime_tests")
+    else:
+        for test in RUNTIME_TESTS:
+            if tests.get(test) != "passed":
+                errors.append(f"camera runtime test {test} is not marked passed")
+    try:
+        date.fromisoformat(evidence.get("reviewed_on", ""))
+    except (TypeError, ValueError):
+        errors.append("camera compatibility evidence reviewed_on must be an ISO date")
+    has_cross_project = any(
+        project_id != str(project)
+        for ids in expected_projects.values()
+        for project_id in ids
+    )
+    if has_cross_project:
+        if evidence.get("cross_project_compatibility_confirmed") is not True:
+            errors.append("cross-project camera mode libraries require explicit compatibility confirmation")
+        if not isinstance(evidence.get("compatibility_reference"), str) or not evidence["compatibility_reference"].strip():
+            errors.append("cross-project camera libraries require a concrete compatibility reference")
+    return errors
+
 def normalize(name):
     value = name.lower()
     return ALIASES.get(value, value)
@@ -29,6 +104,7 @@ def main():
     parser.add_argument("--camera-config", required=True,
                         help="extracted ODM CameraHWConfiguration.config")
     parser.add_argument("--expected-device-project", default="20827")
+    parser.add_argument("--compatibility-evidence", type=Path)
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
 
@@ -98,6 +174,17 @@ def main():
         print("[REVIEW] Sensor-specific camera mode libraries not referenced by CameraHWConfiguration sensorIdx: " + ", ".join(extra_modes))
     if not missing and not missing_modes and active_sensors:
         print("[PASS] Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries.")
+    if args.compatibility_evidence:
+        evidence_errors = validate_compatibility_evidence(
+            args.compatibility_evidence, config_path, Path(args.proprietary_files),
+            project, active_sensors, camera_mode_projects
+        )
+        for error in evidence_errors:
+            blockers.append(error)
+    elif args.release:
+        blockers.append("release mode requires on-device camera compatibility evidence")
+    else:
+        print("[REVIEW] On-device sensor identity, cross-project blob compatibility and runtime camera test evidence are still required.")
     for blocker in blockers:
         print("[BLOCKER] " + blocker)
     if args.release and blockers:
