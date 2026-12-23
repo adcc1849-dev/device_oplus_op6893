@@ -263,6 +263,44 @@ else
     pass "No explicit permissive SELinux boot argument or init command found"
 fi
 
+if command -v python3 >/dev/null 2>&1; then
+    key_vars=(AETHER_AVB_KEY_TOP AETHER_AVB_KEY_RECOVERY AETHER_AVB_KEY_VBMETA_SYSTEM AETHER_AVB_KEY_VBMETA_VENDOR)
+    any_key=0
+    missing_keys=()
+    for variable in "\${key_vars[@]}"; do
+        if [ -n "\${!variable:-}" ]; then
+            any_key=1
+        else
+            missing_keys+=("$variable")
+        fi
+    done
+    if [ "$any_key" -eq 1 ] || [ "\${AETHER_AVB_RELEASE:-0}" = "1" ]; then
+        if [ "\${#missing_keys[@]}" -ne 0 ]; then
+            fail "AVB release key configuration is incomplete: \${missing_keys[*]}"
+        else
+            key_args=(
+                --key "top=\${AETHER_AVB_KEY_TOP}"
+                --key "recovery=\${AETHER_AVB_KEY_RECOVERY}"
+                --key "vbmeta_system=\${AETHER_AVB_KEY_VBMETA_SYSTEM}"
+                --key "vbmeta_vendor=\${AETHER_AVB_KEY_VBMETA_VENDOR}"
+            )
+            if python3 "$DEVICE_DIR/tools/aether-avb-key-custody.py" --source-root "$TOP" "\${key_args[@]}"; then
+                pass "All AVB release keys passed custody and integrity checks"
+            else
+                fail "AVB release key custody/integrity validation failed"
+            fi
+        fi
+    else
+        warn "AVB release keys are not configured; set AETHER_AVB_RELEASE=1 and provide all four AETHER_AVB_KEY_* paths before a release build"
+    fi
+else
+    if [ "\${AETHER_AVB_RELEASE:-0}" = "1" ]; then
+        fail "python3 is required for AVB release key custody validation"
+    else
+        warn "python3 unavailable; AVB release key custody validation skipped"
+    fi
+fi
+
 if grep -Fq 'BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3' "$DEVICE_DIR/BoardConfig.mk"; then
     warn "AVB flags 3 disable verification and hashtree; release signing is blocked"
 fi
