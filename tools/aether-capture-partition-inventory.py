@@ -16,7 +16,7 @@ FASTBOOT_VAR_RE = re.compile(
 )
 NAME_RE = re.compile(r"^\s*Name:\s*([A-Za-z0-9_]+)\s*$")
 BLOCK_DEVICE_RE = re.compile(r"^\s*Partition name:\s*([A-Za-z0-9_]+)\s*$")
-GROUP_SIZE_RE = re.compile(r"^\\s*Maximum size:\\s*([0-9]+)\\s+bytes\\s*$", re.IGNORECASE)
+GROUP_SIZE_RE = re.compile(r"^\s*Maximum size:\s*([0-9]+)\s+bytes\s*$", re.IGNORECASE)
 
 REQUIRED_DIRECT = {
     "boot", "recovery", "dtbo", "vbmeta", "vbmeta_system",
