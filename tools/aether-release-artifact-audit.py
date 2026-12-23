@@ -13,6 +13,7 @@ from pathlib import Path
 REQUIRED_IMAGES = (
     "boot.img", "recovery.img", "dtbo.img",
     "vbmeta.img", "vbmeta_system.img", "vbmeta_vendor.img",
+    "system.img", "vendor.img", "product.img", "system_ext.img", "odm.img",
 )
 REQUIRED_TARGET_FILES = (
     "META/misc_info.txt",
@@ -155,6 +156,11 @@ def main():
             blockers.append("target-files misc_info must explicitly declare avb_enable=true")
         if misc.get("use_dynamic_partitions", "").lower() not in ("true", "1"):
             blockers.append("target-files misc_info must explicitly declare use_dynamic_partitions=true")
+        dynamic_partitions = set(misc.get("dynamic_partition_list", "").split())
+        required_dynamic = {"system", "vendor", "product", "system_ext", "odm"}
+        if not required_dynamic.issubset(dynamic_partitions):
+            blockers.append("target-files dynamic_partition_list is missing: "
+                            + ", ".join(sorted(required_dynamic - dynamic_partitions)))
 
     if "AetherLauncher.apk" not in apkcerts:
         blockers.append("target-files APK certificate inventory does not include AetherLauncher.apk")
