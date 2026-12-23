@@ -49,8 +49,13 @@ BOARD_AVB_VBMETA_VENDOR_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := 1
 BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 3
 
-# Assertation
+# OTA device assertion: keep the shared upstream tree compatible, but make
+# AETHER packages specific to the OnePlus Nord 2 (denniz / OP515BL1).
+ifeq ($(TARGET_PRODUCT),aether_op6893)
+TARGET_OTA_ASSERT_DEVICE := denniz,OP515BL1
+else
 TARGET_OTA_ASSERT_DEVICE := denniz,OP515BL1,cupida,RMX3031,RMX3033
+endif
 
 # Bootloader
 BOARD_HAS_MTK_HARDWARE := true
