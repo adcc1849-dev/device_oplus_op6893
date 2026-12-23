@@ -70,6 +70,8 @@ def read_inventory(path):
                 or isinstance(group_sizes.get("main"), bool)
                 or group_sizes.get("main", 0) <= 0):
             raise ValueError("partition inventory must include a positive maximum size for the main logical partition group")
+        if group_sizes["main"] > super_sizes["super"]:
+            raise ValueError("main logical partition group maximum exceeds the super block-device size")
         if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
                    for name in list(direct) + list(logical)):
             raise ValueError("partition inventory contains invalid partition names")
