@@ -62,7 +62,13 @@ required = {
     "hardware/mediatek",
     "device/mediatek/sepolicy_vndr",
 }
-targets = {entry.get("target_path") for entry in dependencies}
+for entry in dependencies:
+    if not isinstance(entry, dict):
+        print(f"Dependency entry must be an object: {entry!r}")
+        raise SystemExit(1)
+
+targets = {entry.get("target_path") for entry in dependencies
+           if isinstance(entry.get("target_path"), str)}
 missing = sorted(required - targets)
 if missing:
     print("Missing required dependency target(s): " + ", ".join(missing))
@@ -70,9 +76,6 @@ if missing:
 top = sys.argv[2]
 seen = set()
 for entry in dependencies:
-    if not isinstance(entry, dict):
-        print(f"Dependency entry must be an object: {entry!r}")
-        raise SystemExit(1)
     for field in ("repository", "branch", "target_path"):
         if not isinstance(entry.get(field), str) or not entry[field].strip():
             print(f"Dependency entry has missing or invalid {field}: {entry!r}")
@@ -81,7 +84,7 @@ for entry in dependencies:
     normalized = os.path.normpath(target)
     if (os.path.isabs(target) or normalized == ".."
             or normalized.startswith(".." + os.sep)
-            or normalized != target or "\\\\" in target):
+            or normalized != target or "\\" in target):
         print(f"Unsafe or non-normalized dependency target_path: {target!r}")
         raise SystemExit(1)
     if target in seen:
