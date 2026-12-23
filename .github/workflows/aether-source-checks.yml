@@ -68,15 +68,20 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
+          manifest_path = Path("configs/vintf/manifest.xml")
+          manifest = ET.parse(manifest_path).getroot()
+          assert manifest.tag == "manifest" and manifest.get("type") == "device"
+          assert manifest.get("version") and manifest.get("target-level", "").isdigit()
+
           for path in (
-              Path("configs/vintf/manifest.xml"),
               Path("configs/vintf/device_framework_matrix.xml"),
               Path("configs/vintf/framework_compatibility_matrix.xml"),
           ):
-              root = ET.parse(path).getroot()
-              assert root.tag in ("manifest", "compatibility-matrix"), (path, root.tag)
-              assert root.get("version"), f"Missing VINTF version: {path}"
+              matrix = ET.parse(path).getroot()
+              assert matrix.tag == "compatibility-matrix" and matrix.get("type") == "framework"
+              assert matrix.get("version") and matrix.get("level") is None
               print(f"Parsed {path}")
+          print(f"Parsed {manifest_path}")
           PY
 
       - name: Verify AETHER product registration
