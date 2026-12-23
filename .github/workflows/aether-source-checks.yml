@@ -134,6 +134,23 @@ jobs:
           print("Display calibration and UDFPS geometry are internally consistent.")
           PY
 
+      - name: Enforce AETHER single-window interaction policy
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml")
+          root = ET.parse(path).getroot()
+          values = {node.get("name"): (node.text or "").strip() for node in root}
+          assert values.get("config_supportsMultiWindow") == "false"
+          assert values.get("config_supportsSplitScreenMultiWindow") == "false"
+          feature = Path("configs/permissions/android.software.freeform_window_management.xml")
+          assert not feature.exists(), "AETHER must not advertise freeform window management"
+          product = Path("aether_op6893.mk").read_text()
+          assert "android.software.freeform_window_management.xml" not in product
+          print("AETHER disables multi-window/split-screen and does not advertise freeform support.")
+          PY
+
       - name: Parse device permission and overlay XML
         run: |
           python3 - <<'PY'
