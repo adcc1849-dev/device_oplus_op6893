@@ -21,6 +21,12 @@ The AETHER client is an unprivileged Android application. It does not receive ro
 5. The client exposes an explicit disconnect/revoke action and supports token rotation.
 6. Network failures never silently reroute private prompts to a public model provider.
 
+## Distinguish Hermes from its model gateway
+
+Earlier planning used Gemini Web2API on the CMF phone at `http://127.0.0.1:8081/v1`, with OpenAI-compatible `/v1/models` and `/v1/chat/completions` routes. That is a model-provider gateway intended for Hermes to call; it is not a confirmed Hermes agent/control API and its loopback address is reachable only from the CMF phone itself. A Render URL discussed earlier was a deployment template, not a confirmed live Hermes endpoint. The example key `sk-gemini` is predictable sample configuration and must never be treated as a production secret.
+
+AETHER must connect to a verified Hermes host-side client/bridge contract, not mistake the Gemini model gateway for the Hermes runtime. No public tunnel or guessed LAN endpoint is authorized by this design.
+
 ## Protocol adapter
 
 The actual Hermes server API, version, authentication scheme, streaming behavior and tool-call envelope have not yet been confirmed from the running CMF instance. Therefore the implementation must not hardcode an assumed endpoint.
