@@ -47,10 +47,16 @@ def validate_compatibility_evidence(path, config_path, manifest_path, project,
         errors.append("camera compatibility evidence must identify device denniz")
     if str(evidence.get("device_project_id")) != str(project):
         errors.append("camera compatibility evidence device_project_id does not match camera config")
-    if evidence.get("camera_config_sha256") != sha256_file(config_path):
-        errors.append("camera compatibility evidence camera_config_sha256 does not match extracted config")
-    if evidence.get("proprietary_files_sha256") != sha256_file(manifest_path):
-        errors.append("camera compatibility evidence proprietary_files_sha256 does not match blob manifest")
+    try:
+        if evidence.get("camera_config_sha256") != sha256_file(config_path):
+            errors.append("camera compatibility evidence camera_config_sha256 does not match extracted config")
+    except OSError as error:
+        errors.append(f"camera config cannot be hashed: {error}")
+    try:
+        if evidence.get("proprietary_files_sha256") != sha256_file(manifest_path):
+            errors.append("camera compatibility evidence proprietary_files_sha256 does not match blob manifest")
+    except OSError as error:
+        errors.append(f"proprietary-files manifest cannot be hashed: {error}")
     if evidence.get("active_sensor_ids") != sorted(active_sensors):
         errors.append("camera compatibility evidence active_sensor_ids do not match CameraHWConfiguration")
     expected_projects = {
