@@ -15,6 +15,14 @@ WRITE_RE = re.compile(
 BY_NAME_RE = re.compile(r"/dev/block/by-name/([A-Za-z0-9_]+)")
 AVB_RE = re.compile(r"\bavb(?:=([A-Za-z0-9_]+))?\b")
 
+
+EXPECTED_OTA_IMAGES = {
+    "dtbo.img": "dtbo",
+    "vbmeta.img": "vbmeta",
+    "vbmeta_system.img": "vbmeta_system",
+    "vbmeta_vendor.img": "vbmeta_vendor",
+}
+
 def read_inventory(path):
     raw_text = Path(path).read_text(encoding="utf-8")
     if raw_text.lstrip().startswith("{"):
