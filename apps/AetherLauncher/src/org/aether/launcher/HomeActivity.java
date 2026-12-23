@@ -122,7 +122,7 @@ public final class HomeActivity extends Activity {
         TextView heading = text("Good day.", 30, INK, true);
         headingRow.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        profileButton = text("4 × 5  ▾", 12, ACCENT, true);
+        profileButton = text("4 columns  ▾", 12, ACCENT, true);
         profileButton.setGravity(Gravity.CENTER);
         profileButton.setPadding(dp(12), dp(9), dp(12), dp(9));
         profileButton.setOnClickListener(view -> showProfileMenu(view));
@@ -227,7 +227,7 @@ public final class HomeActivity extends Activity {
     private void loadProfile() {
         profileName = getPreferences(MODE_PRIVATE).getString("home_grid_profile", "simple");
         if ("balanced".equals(profileName)) profileColumns = 5;
-        else if ("dense".equals(profileName)) profileColumns = 5;
+        else if ("dense".equals(profileName)) profileColumns = 6;
         else {
             profileName = "simple";
             profileColumns = 4;
@@ -237,16 +237,16 @@ public final class HomeActivity extends Activity {
     }
 
     private String profileLabel() {
-        if ("balanced".equals(profileName)) return "5 × 5";
-        if ("dense".equals(profileName)) return "5 × 6";
-        return "4 × 5";
+        if ("balanced".equals(profileName)) return "5 columns";
+        if ("dense".equals(profileName)) return "6 columns";
+        return "4 columns";
     }
 
     private void showProfileMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, 1, 0, "AETHER Simple · 4 × 5");
-        menu.getMenu().add(0, 2, 1, "AETHER Balanced · 5 × 5");
-        menu.getMenu().add(0, 3, 2, "AETHER Dense · 5 × 6");
+        menu.getMenu().add(0, 1, 0, "AETHER Simple · 4 columns");
+        menu.getMenu().add(0, 2, 1, "AETHER Balanced · 5 columns");
+        menu.getMenu().add(0, 3, 2, "AETHER Dense · 6 columns");
         menu.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) profileName = "simple";
             else if (item.getItemId() == 2) profileName = "balanced";
