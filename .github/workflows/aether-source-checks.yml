@@ -236,7 +236,8 @@ jobs:
           python3 -m py_compile tools/aether-camera-provenance-audit.py
           camera_config="$(mktemp)"
           bad_camera_config="$(mktemp)"
-          trap 'rm -f "$camera_config" "$bad_camera_config"' EXIT
+          bad_camera_manifest="$(mktemp)"
+          trap 'rm -f "$camera_config" "$bad_camera_config" "$bad_camera_manifest"' EXIT
           cat > "$camera_config" <<'EOF'
           [ProjectInfo]
               Project = 20827
@@ -248,7 +249,13 @@ jobs:
           python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --camera-config "$camera_config" --release | tee camera-audit.txt
           grep -Fq 'Device camera project: 20827' camera-audit.txt
           grep -Fq 'Active camera sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
-          grep -Fq 'Every active camera sensor in CameraHWConfiguration has a matching ODM tuning blob' camera-audit.txt
+          grep -Fq 'Camera mode-library sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
+          grep -Fq 'Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries' camera-audit.txt
+          grep -v 'libCamera_imx766mipiraw' proprietary-files.txt > "$bad_camera_manifest"
+          if python3 tools/aether-camera-provenance-audit.py "$bad_camera_manifest" --camera-config "$camera_config" --release; then
+            echo "Camera provenance audit unexpectedly accepted missing IMX766 mode libraries" >&2
+            exit 1
+          fi
           sed 's/Project = 20827/Project = 20828/' "$camera_config" > "$bad_camera_config"
           if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --camera-config "$bad_camera_config" --release; then
             echo "Camera provenance audit unexpectedly accepted the wrong device project" >&2
