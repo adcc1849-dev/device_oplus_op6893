@@ -75,7 +75,7 @@ def read_inventory(path):
         age = datetime.datetime.now(datetime.timezone.utc) - captured_at.astimezone(datetime.timezone.utc)
         if age.total_seconds() < 0 or age > datetime.timedelta(days=30):
             raise ValueError("partition inventory must be captured within the last 30 days")
-        return names, "json"
+        return names, "json", data
 
     names = set()
     for raw in raw_text.splitlines():
@@ -90,13 +90,24 @@ def read_inventory(path):
         token = token.removeprefix("/dev/block/by-name/")
         if token and re.fullmatch(r"[A-Za-z0-9_]+", token):
             names.add(token)
-    return names, "text"
+    return names, "text", None
+
+def read_board_sizes(path):
+    text = Path(path).read_text(encoding="utf-8")
+    logical = re.sub(r"\\\n[ \t]*", " ", text)
+    values = {}
+    for line in logical.splitlines():
+        match = re.match(r"^\s*(BOARD_[A-Z0-9_]+)\s*(?::=|=)\s*(.*?)\s*(?:#.*)?$", line)
+        if match:
+            values[match.group(1)] = match.group(2).strip()
+    return values
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("releasetools", type=Path)
     parser.add_argument("fstab", type=Path)
     parser.add_argument("--partition-inventory", type=Path)
+    parser.add_argument("--board-config", type=Path)
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
 
@@ -111,10 +122,11 @@ def main():
     avb_refs = {value for value in AVB_RE.findall(fstab) if value}
     inventory = None
     inventory_format = None
+    inventory_data = None
     inventory_error = None
     if args.partition_inventory:
         try:
-            inventory, inventory_format = read_inventory(args.partition_inventory)
+            inventory, inventory_format, inventory_data = read_inventory(args.partition_inventory)
         except (OSError, ValueError) as error:
             inventory_error = str(error)
 
@@ -129,6 +141,39 @@ def main():
     if args.release and inventory_format != "json":
         print("[BLOCKER] release mode requires a verified JSON inventory from a fastboot/lpdump capture")
         blockers += 1
+    if args.release and args.board_config is None:
+        print("[BLOCKER] release mode requires BoardConfig.mk for partition-size comparison")
+        blockers += 1
+    if args.board_config is not None:
+        try:
+            board_sizes = read_board_sizes(args.board_config)
+        except OSError as error:
+            print(f"[BLOCKER] cannot read BoardConfig.mk: {error}")
+            blockers += 1
+            board_sizes = {}
+        if inventory_data is not None:
+            size_map = {
+                "boot": "BOARD_BOOTIMAGE_PARTITION_SIZE",
+                "recovery": "BOARD_RECOVERYIMAGE_PARTITION_SIZE",
+                "dtbo": "BOARD_DTBOIMG_PARTITION_SIZE",
+                "userdata": "BOARD_USERDATAIMAGE_PARTITION_SIZE",
+            }
+            sizes = inventory_data.get("partition_sizes_bytes", {})
+            for partition, variable in size_map.items():
+                configured = board_sizes.get(variable)
+                actual = sizes.get(partition) if isinstance(sizes, dict) else None
+                try:
+                    expected = int(configured, 0) if configured else None
+                except ValueError:
+                    expected = None
+                if expected is None:
+                    print(f"[BLOCKER] BoardConfig.mk has no valid {variable}")
+                    blockers += 1
+                elif actual != expected:
+                    print(f"[BLOCKER] {partition} size mismatch: device={actual}, BoardConfig={expected}")
+                    blockers += 1
+                else:
+                    print(f"[PARTITION-SIZE MATCH] {partition}: {actual} bytes")
 
     for image, destination in writes:
         match = BY_NAME_RE.search(destination)
