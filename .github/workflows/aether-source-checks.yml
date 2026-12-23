@@ -311,7 +311,7 @@ jobs:
           grep -Fq 'AetherLauncher' aether_op6893.mk
           grep -Fq 'name: "AetherLauncher"' apps/AetherLauncher/Android.bp
           grep -Fq 'android.intent.category.HOME' apps/AetherLauncher/AndroidManifest.xml
-          grep -Fq 'android.intent.category.LAUNCHER' apps/AetherLauncher/src/org/aether/launcher/HomeActivity.java
+          grep -Fq 'Intent.CATEGORY_LAUNCHER' apps/AetherLauncher/src/org/aether/launcher/HomeActivity.java
           ! grep -Fq 'QUERY_ALL_PACKAGES' apps/AetherLauncher/AndroidManifest.xml
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -328,11 +328,18 @@ jobs:
           assert "android.intent.action.MAIN" in actions
           assert "android.intent.category.HOME" in categories
           assert "android.intent.category.DEFAULT" in categories
+          queries = manifest.find("queries")
+          assert queries is not None
+          query_categories = {node.get("{%s}name" % ns["a"])
+                              for node in queries.findall("intent/category")}
+          assert "android.intent.category.LAUNCHER" in query_categories
           ET.parse("apps/AetherLauncher/res/values/strings.xml")
           ET.parse("apps/AetherLauncher/res/values/styles.xml")
           source = Path("apps/AetherLauncher/src/org/aether/launcher/HomeActivity.java").read_text()
           for required in ("queryIntentActivities", "ACTION_MAIN", "CATEGORY_LAUNCHER",
-                           "startActivity(intent)", "onResume", "TextWatcher"):
+                           "startActivity(intent)", "onResume", "TextWatcher",
+                           "showLayoutPicker", "SharedPreferences", "gridColumns",
+                           "AETHER Balanced", "AETHER Dense"):
               assert required in source, "Launcher source missing " + required
           print("AETHER Home manifest, resources and app-discovery contract validated.")
           PY
