@@ -14,6 +14,12 @@ WRITE_RE = re.compile(
 )
 BY_NAME_RE = re.compile(r"/dev/block/by-name/([A-Za-z0-9_]+)")
 AVB_RE = re.compile(r"\bavb(?:=([A-Za-z0-9_]+))?\b")
+EXPECTED_OTA_IMAGES = {
+    "dtbo.img": "dtbo",
+    "vbmeta.img": "vbmeta",
+    "vbmeta_system.img": "vbmeta_system",
+    "vbmeta_vendor.img": "vbmeta_vendor",
+}
 
 
 EXPECTED_OTA_IMAGES = {
