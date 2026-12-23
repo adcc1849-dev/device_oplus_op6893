@@ -892,7 +892,7 @@ jobs:
 
           def UnexpectedWrite(info):
             info.script.AppendExtra('package_extract_file("boot.img", "/dev/block/by-name/boot");')
-          """"
+          """
           Path(sys.argv[1]).write_text(source, encoding="utf-8")
           PY
           if python3 tools/aether-ota-partition-audit.py "$temp/unmodeled_write_releasetools.py" rootdir/etc/fstab.mt6893 \
