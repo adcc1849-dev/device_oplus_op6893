@@ -18,6 +18,8 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -534,11 +536,15 @@ public final class HomeActivity extends Activity {
         int currentIndex = pinned.indexOf(app.packageName);
         boolean isPinned = currentIndex >= 0;
         String[] options = isPinned
-                ? new String[]{"Remove from dock", "Move left", "Move right"}
-                : new String[]{"Add to dock"};
+                ? new String[]{"Remove from dock", "Move left", "Move right", "App info"}
+                : new String[]{"Add to dock", "App info"};
         new AlertDialog.Builder(this)
                 .setTitle(app.label)
                 .setItems(options, (dialog, which) -> {
+                    if (!isPinned && which == 1 || isPinned && which == 3) {
+                        openAppInfo(app);
+                        return;
+                    }
                     if (!isPinned) {
                         if (pinned.size() >= 4) {
                             Toast.makeText(this, "The dock holds up to four apps", Toast.LENGTH_SHORT).show();
@@ -559,6 +565,16 @@ public final class HomeActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void openAppInfo(AppEntry app) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        intent.setData(Uri.fromParts("package", app.packageName, null));
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException error) {
+            Toast.makeText(this, "App information is unavailable", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void renderDock() {
