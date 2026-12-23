@@ -102,6 +102,8 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        selectedCategory = getSharedPreferences("aether_home", MODE_PRIVATE)
+                .getInt("selected_category", -2);
         applyLayoutPreset();
         applyHomePreferences();
         loadApps();
@@ -401,6 +403,8 @@ public final class HomeActivity extends Activity {
     private void addCategoryChip(String label, int category) {
         boolean selected = selectedCategory == category;
         TextView chip = text(label, 12, selected ? Color.WHITE : MUTED, true);
+        chip.setSelected(selected);
+        chip.setContentDescription(label + " app filter" + (selected ? ", selected" : ""));
         chip.setGravity(Gravity.CENTER);
         chip.setPadding(dp(14), dp(7), dp(14), dp(7));
         chip.setFocusable(true);
@@ -416,6 +420,8 @@ public final class HomeActivity extends Activity {
         categoryBar.addView(chip, params);
         chip.setOnClickListener(view -> {
             selectedCategory = category;
+            getSharedPreferences("aether_home", MODE_PRIVATE).edit()
+                    .putInt("selected_category", category).apply();
             renderApps(search == null ? "" : search.getText().toString());
         });
     }
