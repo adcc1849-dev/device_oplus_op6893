@@ -18,7 +18,7 @@ EXPECTED_BITS = {
     "vbmeta_system": 2048,
     "vbmeta_vendor": 2048,
 }
-BIT_RE = re.compile(r"(?:Private-Key|RSA Private-Key): \\((\\d+) bit")
+BIT_RE = re.compile(r"(?:Private-Key|RSA Private-Key): \((\d+) bit")
 
 
 def inspect_key(role, raw_path, source_root):
