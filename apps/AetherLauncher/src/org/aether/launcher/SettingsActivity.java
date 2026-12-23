@@ -131,6 +131,7 @@ public final class SettingsActivity extends Activity {
                     .remove("translucent_surfaces")
                     .remove("home_layout")
                     .remove("selected_category")
+                    .remove("app_grid_order")
                     .apply();
             Toast.makeText(this, "Home settings reset", Toast.LENGTH_SHORT).show();
             recreate();
