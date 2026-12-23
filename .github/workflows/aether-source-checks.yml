@@ -134,6 +134,20 @@ jobs:
           print("Display calibration and UDFPS geometry are internally consistent.")
           PY
 
+      - name: Parse device permission and overlay XML
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          roots = (Path("configs/permissions"), Path("rro_overlays"))
+          files = sorted(path for root in roots for path in root.rglob("*.xml"))
+          assert files, "No permission or overlay XML files found"
+          for path in files:
+              ET.parse(path)
+          print(f"Parsed {len(files)} permission and overlay XML files.")
+          PY
+
       - name: Verify AETHER product registration
         run: |
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
