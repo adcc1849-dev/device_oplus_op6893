@@ -221,6 +221,14 @@ else
     pass "No forced-root, debuggable-build, or persistent-ADB configuration found"
 fi
 
+if grep -R -Eiq 'androidboot\.selinux=permissive|(^|[[:space:]])enforcing=0([[:space:]]|$)|setenforce[[:space:]]+0' \
+    "$DEVICE_DIR/BoardConfig.mk" "$DEVICE_DIR/aether_op6893.mk" \
+    "$DEVICE_DIR/device.mk" "$DEVICE_DIR/configs" "$DEVICE_DIR/rootdir"; then
+    fail "AETHER source configuration explicitly requests permissive SELinux"
+else
+    pass "No explicit permissive SELinux boot argument or init command found"
+fi
+
 if grep -Fq 'BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3' "$DEVICE_DIR/BoardConfig.mk"; then
     warn "AVB flags 3 disable verification and hashtree; release signing is blocked"
 fi
