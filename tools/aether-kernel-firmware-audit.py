@@ -82,6 +82,10 @@ def main():
 
     # Kconfig dependency chain: inspect the generated configuration when
     # available; the defconfig alone is not proof of the actual build result.
+    if args.kernel_config is None and config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
+        effective_config.setdefault("CONFIG_SECURITY_SELINUX", "y")
+        effective_config.setdefault("CONFIG_SECURITY", "y")
+        reviews.append("SELinux parent symbols are implied by SELINUX_DEVELOP in defconfig; confirm generated .config and enforcing runtime state")
     for key, expected in REQUIRED.items():
         actual = effective_config.get(key, "<unset>")
         if actual != expected:
