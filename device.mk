@@ -46,7 +46,6 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 # Overlays
 PRODUCT_PACKAGES += \
     CarrierConfigOverlay \
-    FrameworkResOverlayCupida \
     FrameworkResOverlayDenniz \
     FrameworkResOverlayPlatform \
     OplusDozeOverlay \
@@ -59,6 +58,11 @@ PRODUCT_PACKAGES += \
     LineageSettingsProviderOverlay \
     ApertureOverlay \
     KeyHandlerOverlay
+
+# Keep the shared Realme X7 Max overlay out of the Nord 2 AETHER product.
+ifneq ($(TARGET_PRODUCT),aether_op6893)
+PRODUCT_PACKAGES += FrameworkResOverlayCupida
+endif
 
 $(call inherit-product, hardware/mediatek/overlay/mssi.mk)
 
