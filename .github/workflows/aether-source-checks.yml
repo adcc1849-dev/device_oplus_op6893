@@ -1035,6 +1035,7 @@ jobs:
                            "Collections.swap(pinned, currentIndex, currentIndex + 1)",
                            "Move left", "Move right", "App info",
                            "Settings.ACTION_APPLICATION_DETAILS_SETTINGS", "openAppInfo",
+                           "app.packageName.toLowerCase(Locale.ROOT).contains(needle)",
                            "EditorInfo.IME_ACTION_SEARCH", "setOnEditorActionListener",
                            "hideSoftInputFromWindow", "Search installed apps",
                            "Long-press an app to add it to your dock"):
