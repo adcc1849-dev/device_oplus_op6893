@@ -547,6 +547,17 @@ jobs:
             echo "Kernel audit unexpectedly accepted release evidence without generated .config" >&2
             exit 1
           fi
+          cp "$temp/build/.config" "$temp/build/mismatched.config"
+          echo '# post-review config change' >> "$temp/build/mismatched.config"
+          if python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/mismatched.config" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
+            echo "Kernel audit unexpectedly accepted a different generated .config" >&2
+            exit 1
+          fi
           kernel_fixture_commit="$(git -C "$temp/kernel" rev-parse HEAD)"
           touch "$temp/kernel/UNTRACKED_RELEASE_BLOCKER"
           if python3 tools/aether-kernel-firmware-audit.py \
