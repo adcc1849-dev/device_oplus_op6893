@@ -223,3 +223,14 @@ jobs:
           echo "Top-level AVB key fallback to AOSP testkey_rsa4096 is documented as a release blocker."
           grep -Fq 'No successful AETHER build' AETHER_RELEASE_GATES.md
           echo "Safety guardrails and documented release blockers are present."
+
+      - name: Ensure no private signing material is committed
+        run: |
+          if grep -R -l -E --exclude-dir=.git --exclude='*.md' -- 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' .; then
+            echo "Private signing material must never be committed to the device repository" >&2
+            exit 1
+          fi
+          if find . -path './.git' -prune -o -type f \\( -name '*.pk8' -o -name '*private*.pem' -o -name '*release-key*.key' \\) -print | grep .; then
+            echo "Potential private signing-key file found in repository" >&2
+            exit 1
+          fi
