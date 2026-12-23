@@ -43,6 +43,9 @@ def read_inventory(path):
             raise ValueError("partition inventory must confirm bootloader_secure=yes")
         if str(data.get("fastboot_is_userspace", "")).lower() not in {"no", "false", "0"}:
             raise ValueError("partition inventory must come from bootloader fastboot, not fastbootd")
+        current_slot = str(data.get("current_slot", "")).lower()
+        if current_slot not in {"none", "n/a", "not-applicable"}:
+            raise ValueError("partition inventory must explicitly confirm no A/B current slot for the current recovery-OTA configuration")
         if data.get("release_ready") is not True:
             raise ValueError("partition inventory release_ready must be true")
         direct = data.get("direct_partitions")
@@ -126,7 +129,7 @@ def read_board_sizes(path):
     logical = re.sub(r"\\\n[ \t]*", " ", text)
     values = {}
     for line in logical.splitlines():
-        match = re.match(r"^\s*(BOARD_[A-Z0-9_]+)\s*(?::=|=)\s*(.*?)\s*(?:#.*)?$", line)
+        match = re.match(r"^\s*((?:BOARD_[A-Z0-9_]+)|AB_OTA_UPDATER)\s*(?::=|=)\s*(.*?)\s*(?:#.*)?$", line)
         if match:
             values[match.group(1)] = match.group(2).strip()
     return values
@@ -175,6 +178,8 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
         errors.append("bootloader secure state does not match raw fastboot evidence")
     if variables.get("is-userspace") != inventory.get("fastboot_is_userspace"):
         errors.append("fastboot mode does not match raw fastboot evidence")
+    if variables.get("current-slot") != inventory.get("current_slot"):
+        errors.append("current-slot state does not match raw fastboot evidence")
     return errors
 
 def main():
@@ -246,6 +251,23 @@ def main():
                 "super": "BOARD_SUPER_PARTITION_SIZE",
             }
             sizes = inventory_data.get("partition_sizes_bytes", {})
+
+            ota_flag = board_sizes.get("AB_OTA_UPDATER")
+            slot = str(inventory_data.get("current_slot", "")).lower()
+            if ota_flag is None:
+                print("[BLOCKER] BoardConfig.mk does not declare AB_OTA_UPDATER")
+                blockers += 1
+            elif ota_flag.strip().lower() in {"false", "0", "no"} and slot not in {"none", "n/a", "not-applicable"}:
+                print(f"[BLOCKER] BoardConfig selects non-A/B OTA but device current-slot is {slot}")
+                blockers += 1
+            elif ota_flag.strip().lower() in {"true", "1", "yes"} and slot not in {"a", "b"}:
+                print(f"[BLOCKER] BoardConfig selects A/B OTA but device current-slot is {slot}")
+                blockers += 1
+            elif ota_flag.strip().lower() not in {"false", "0", "no", "true", "1", "yes"}:
+                print(f"[BLOCKER] Unrecognized AB_OTA_UPDATER value: {ota_flag}")
+                blockers += 1
+            else:
+                print(f"[OTA-MODE MATCH] AB_OTA_UPDATER={ota_flag.strip()} matches current-slot={slot}")
             for partition, variable in size_map.items():
                 configured = board_sizes.get(variable)
                 actual = (inventory_data.get("super_block_device_sizes_bytes", {}).get("super")
