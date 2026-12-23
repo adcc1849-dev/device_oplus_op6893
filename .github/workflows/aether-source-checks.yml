@@ -89,6 +89,7 @@ jobs:
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
           grep -Fq 'PRODUCT_NAME := aether_op6893' aether_op6893.mk
           grep -Fq 'WITH_GMS := false' aether_op6893.mk
+          grep -Fq 'WITH_SU := false' aether_op6893.mk
           ! grep -Eq 'hotwordenrollment\.(okgoogle|xgoogle)|com\.android\.hotwordenrollment\.common\.util' device.mk
           test ! -e sepolicy/private/gmscore_app.te
           test ! -e configs/permissions/privapp-permissions-hotword.xml
