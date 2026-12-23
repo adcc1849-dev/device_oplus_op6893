@@ -196,11 +196,12 @@ else
     fail "Nord 2-only AETHER OTA assertion was not found"
 fi
 
-if grep -Eq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|persist\.service\.debuggable=1|persist\.service\.adb\.enable=1' \
-    "$DEVICE_DIR/device.mk" "$DEVICE_DIR/configs/props/system.prop"; then
-    fail "AETHER tree contains a persistent/root ADB enablement setting"
+if grep -Eiq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|WITH_SU[[:space:]]*:?=[[:space:]]*true|ro\.debuggable[[:space:]]*=[[:space:]]*1|ro\.secure[[:space:]]*=[[:space:]]*0|persist\.service\.debuggable[[:space:]]*=[[:space:]]*1|persist\.service\.adb\.enable[[:space:]]*=[[:space:]]*1|persist\.sys\.usb\.config[[:space:]]*=.*adb|sys\.usb\.config[[:space:]]*=.*adb' \
+    "$DEVICE_DIR/aether_op6893.mk" "$DEVICE_DIR/device.mk" \
+    "$DEVICE_DIR/configs/props" "$DEVICE_DIR/rootdir"; then
+    fail "AETHER product/device configuration enables root, debuggable mode, or persistent ADB"
 else
-    pass "No known forced-root or persistent-debug ADB setting found"
+    pass "No forced-root, debuggable-build, or persistent-ADB configuration found"
 fi
 
 if grep -Fq 'BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3' "$DEVICE_DIR/BoardConfig.mk"; then
