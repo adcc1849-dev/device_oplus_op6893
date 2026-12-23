@@ -62,9 +62,20 @@ missing = sorted(required - targets)
 if missing:
     print("Missing required dependency target(s): " + ", ".join(missing))
     raise SystemExit(1)
+seen = set()
 for entry in dependencies:
-    if not entry.get("repository") or not entry.get("branch") or not entry.get("target_path"):
-        print("Dependency entry is missing repository, branch, or target_path")
+    for field in ("repository", "branch", "target_path"):
+        if not entry.get(field):
+            print(f"Dependency entry is missing {field}: {entry}")
+            raise SystemExit(1)
+    target = entry["target_path"]
+    if target in seen:
+        print(f"Duplicate dependency target_path: {target}")
+        raise SystemExit(1)
+    seen.add(target)
+    remote = entry.get("remote")
+    if remote is not None and not isinstance(remote, str):
+        print(f"Invalid remote value for {target}: {remote!r}")
         raise SystemExit(1)
 PY
     then
