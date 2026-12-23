@@ -34,7 +34,7 @@ def sha256_file(path):
             digest.update(chunk)
     return digest.hexdigest()
 
-def validate_compatibility_evidence(path, config_path, manifest_path, project,
+def validate_compatibility_evidence(path, runtime_report_path, config_path, manifest_path, project,
                                     active_sensors, camera_mode_projects):
     errors = []
     try:
@@ -43,6 +43,18 @@ def validate_compatibility_evidence(path, config_path, manifest_path, project,
         return [f"camera compatibility evidence cannot be read: {error}"]
     if not isinstance(evidence, dict) or evidence.get("schema_version") != 1:
         return ["camera compatibility evidence schema_version must be 1"]
+    try:
+        runtime_report = json.loads(Path(runtime_report_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"camera runtime test report cannot be read: {error}"]
+    if not isinstance(runtime_report, dict) or runtime_report.get("schema_version") != 1:
+        errors.append("camera runtime test report schema_version must be 1")
+    report_hash = evidence.get("runtime_test_report_sha256")
+    try:
+        if not isinstance(report_hash, str) or report_hash != sha256_file(runtime_report_path):
+            errors.append("runtime_test_report_sha256 does not match the supplied runtime report")
+    except OSError as error:
+        errors.append(f"camera runtime test report cannot be hashed: {error}")
     if evidence.get("device_codename") != "denniz":
         errors.append("camera compatibility evidence must identify device denniz")
     if str(evidence.get("device_project_id")) != str(project):
@@ -72,6 +84,13 @@ def validate_compatibility_evidence(path, config_path, manifest_path, project,
         errors.append("camera compatibility evidence must record a physical sensor ID for every active sensor")
     if evidence.get("tested_on_device") is not True:
         errors.append("camera compatibility evidence must confirm on-device testing")
+    if runtime_report.get("tested_on_device") is not True:
+        errors.append("camera runtime report must confirm on-device testing")
+    for field in ("device_codename", "tested_build_fingerprint", "physical_sensor_ids",
+                  "runtime_tests", "reviewed_on", "cross_project_compatibility_confirmed",
+                  "compatibility_reference"):
+        if evidence.get(field) != runtime_report.get(field):
+            errors.append(f"camera compatibility evidence {field} does not match runtime report")
     if not isinstance(evidence.get("tested_build_fingerprint"), str) or not evidence["tested_build_fingerprint"].strip():
         errors.append("camera compatibility evidence must identify the tested AETHER build fingerprint")
     report_hash = evidence.get("runtime_test_report_sha256")
@@ -111,6 +130,7 @@ def main():
                         help="extracted ODM CameraHWConfiguration.config")
     parser.add_argument("--expected-device-project", default="20827")
     parser.add_argument("--compatibility-evidence", type=Path)
+    parser.add_argument("--runtime-test-report", type=Path)
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
 
@@ -181,10 +201,13 @@ def main():
     if not missing and not missing_modes and active_sensors:
         print("[PASS] Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries.")
     if args.compatibility_evidence:
-        evidence_errors = validate_compatibility_evidence(
-            args.compatibility_evidence, config_path, Path(args.proprietary_files),
-            project, active_sensors, camera_mode_projects
-        )
+        if args.runtime_test_report is None:
+            evidence_errors = ["release mode requires a camera runtime test report file"]
+        else:
+            evidence_errors = validate_compatibility_evidence(
+                args.compatibility_evidence, args.runtime_test_report, config_path,
+                Path(args.proprietary_files), project, active_sensors, camera_mode_projects
+            )
         for error in evidence_errors:
             blockers.append(error)
         if not evidence_errors:
