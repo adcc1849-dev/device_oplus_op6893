@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit MT6893 kernel hardening and firmware-security evidence."""
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -78,7 +79,13 @@ def main():
     else:
         blockers.append(f"kernel Makefile is missing: {args.kernel_makefile}")
 
-    board = args.board_config.read_text(encoding="utf-8", errors="replace") if args.board_config.is_file() else ""
+    if not args.board_config.is_file():
+        blockers.append(f"device BoardConfig is missing: {args.board_config}")
+        board = ""
+    else:
+        board = args.board_config.read_text(encoding="utf-8", errors="replace")
+    if version and version.startswith("4.19."):
+        reviews.append("Linux 4.19 upstream maintenance ended in December 2024; downstream CVE coverage must be proven")
     spl = re.search(r"(?m)^\s*VENDOR_SECURITY_PATCH\s*:?=\s*(\d{4}-\d{2}-\d{2})", board)
     spl_value = spl.group(1) if spl else "<unset>"
 
@@ -107,6 +114,15 @@ def main():
                 valid = isinstance(value, str) and bool(value.strip())
             if not valid:
                 blockers.append(f"security evidence field is missing or invalid: {field}")
+        if isinstance(evidence.get("kernel_commit"), str) and not re.fullmatch(r"[0-9a-f]{40}", evidence["kernel_commit"]):
+            blockers.append("security evidence kernel_commit must be a 40-character lowercase Git SHA-1")
+        if isinstance(evidence.get("vendor_module_manifest_sha256"), str) and not re.fullmatch(r"[0-9a-f]{64}", evidence["vendor_module_manifest_sha256"]):
+            blockers.append("vendor_module_manifest_sha256 must be a 64-character lowercase SHA-256")
+        if isinstance(evidence.get("cve_review_date"), str):
+            try:
+                datetime.date.fromisoformat(evidence["cve_review_date"])
+            except ValueError:
+                blockers.append("cve_review_date must use YYYY-MM-DD format")
         if version and evidence.get("kernel_version") != version:
             blockers.append("security evidence kernel_version does not match the kernel Makefile")
 
