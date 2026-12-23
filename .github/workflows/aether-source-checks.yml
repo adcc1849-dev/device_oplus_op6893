@@ -238,9 +238,10 @@ jobs:
           bad_camera_config="$(mktemp)"
           bad_camera_manifest="$(mktemp)"
           camera_evidence="$(mktemp)"
+          camera_runtime_report="$(mktemp)"
           bad_camera_evidence="$(mktemp)"
           bad_project_evidence="$(mktemp)"
-          trap 'rm -f "$camera_config" "$bad_camera_config" "$bad_camera_manifest" "$camera_evidence" "$bad_camera_evidence" "$bad_project_evidence"' EXIT
+          trap 'rm -f "$camera_config" "$bad_camera_config" "$bad_camera_manifest" "$camera_evidence" "$camera_runtime_report" "$bad_camera_evidence" "$bad_project_evidence"' EXIT
           cat > "$camera_config" <<'EOF'
           [ProjectInfo]
               Project = 20827
@@ -249,13 +250,13 @@ jobs:
           sensorIdx[2] = 0xF355; IMX355; 0.91
           sensorIdx[3] = 0xF2e0; GCO2M1B; 0.91
           EOF
-          python3 - "$camera_config" proprietary-files.txt "$camera_evidence" <<'PY'
+          python3 - "$camera_config" proprietary-files.txt "$camera_evidence" "$camera_runtime_report" <<'PY'
           import hashlib
           import json
           import re
           import sys
           from pathlib import Path
-          config_path, manifest_path, output_path = map(Path, sys.argv[1:])
+          config_path, manifest_path, output_path, runtime_report_path = map(Path, sys.argv[1:])
           config = config_path.read_text(encoding="utf-8")
           manifest = manifest_path.read_text(encoding="utf-8").splitlines()
           project = re.search(r"(?im)^\s*Project\s*=\s*(20\d{3})\s*$", config).group(1)
@@ -271,18 +272,12 @@ jobs:
                   sensor = aliases.get(match.group(1).lower(), match.group(1).lower())
                   mode_projects.setdefault(sensor, set()).add(match.group(2))
           digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
-          evidence = {
+          runtime_report = {
               "schema_version": 1,
               "device_codename": "denniz",
-              "device_project_id": project,
-              "camera_config_sha256": digest(config_path),
-              "proprietary_files_sha256": digest(manifest_path),
-              "active_sensor_ids": active,
-              "mode_library_project_ids": {sensor: sorted(mode_projects.get(sensor, set())) for sensor in active},
-              "physical_sensor_ids": {sensor: "CI-fixture-" + sensor for sensor in active},
               "tested_on_device": True,
               "tested_build_fingerprint": "CI-fixture-not-a-real-device-build",
-              "runtime_test_report_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "physical_sensor_ids": {sensor: "CI-fixture-" + sensor for sensor in active},
               "runtime_tests": {
                   name: "passed" for name in (
                       "rear_photo", "rear_video", "front_photo", "front_video",
@@ -293,10 +288,29 @@ jobs:
               "cross_project_compatibility_confirmed": True,
               "compatibility_reference": "CI synthetic fixture only; no Nord 2 hardware validation implied"
           }
+          runtime_report_path.write_text(json.dumps(runtime_report, indent=2), encoding="utf-8")
+          evidence = {
+              "schema_version": 1,
+              "device_codename": "denniz",
+              "device_project_id": project,
+              "camera_config_sha256": digest(config_path),
+              "proprietary_files_sha256": digest(manifest_path),
+              "active_sensor_ids": active,
+              "mode_library_project_ids": {sensor: sorted(mode_projects.get(sensor, set())) for sensor in active},
+              "physical_sensor_ids": runtime_report["physical_sensor_ids"],
+              "tested_on_device": True,
+              "tested_build_fingerprint": runtime_report["tested_build_fingerprint"],
+              "runtime_test_report_sha256": digest(runtime_report_path),
+              "runtime_tests": runtime_report["runtime_tests"],
+              "reviewed_on": runtime_report["reviewed_on"],
+              "cross_project_compatibility_confirmed": True,
+              "compatibility_reference": runtime_report["compatibility_reference"]
+          }
           output_path.write_text(json.dumps(evidence, indent=2), encoding="utf-8")
           PY
           python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
-            --camera-config "$camera_config" --compatibility-evidence "$camera_evidence" --release | tee camera-audit.txt
+            --camera-config "$camera_config" --compatibility-evidence "$camera_evidence" \
+            --runtime-test-report "$camera_runtime_report" --release | tee camera-audit.txt
           grep -Fq 'Device camera project: 20827' camera-audit.txt
           grep -Fq 'Active camera sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
           grep -Fq 'Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries' camera-audit.txt
@@ -313,7 +327,8 @@ jobs:
           target.write_text(json.dumps(evidence), encoding="utf-8")
           PY
           if python3 tools/aether-camera-provenance-audit.py "$bad_camera_manifest" \
-            --camera-config "$camera_config" --compatibility-evidence "$bad_camera_evidence" --release; then
+            --camera-config "$camera_config" --compatibility-evidence "$bad_camera_evidence" \
+            --runtime-test-report "$camera_runtime_report" --release; then
             echo "Camera provenance audit unexpectedly accepted missing IMX766 mode libraries" >&2
             exit 1
           fi
@@ -330,7 +345,8 @@ jobs:
           target.write_text(json.dumps(evidence), encoding="utf-8")
           PY
           if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
-            --camera-config "$bad_camera_config" --compatibility-evidence "$bad_project_evidence" --release; then
+            --camera-config "$bad_camera_config" --compatibility-evidence "$bad_project_evidence" \
+            --runtime-test-report "$camera_runtime_report" --release; then
             echo "Camera provenance audit unexpectedly accepted the wrong device project" >&2
             exit 1
           fi
