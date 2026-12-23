@@ -43,7 +43,10 @@ def read_inventory(path):
         if not isinstance(direct, list) or not isinstance(logical, list):
             raise ValueError("partition inventory must contain direct_partitions and logical_partitions arrays")
         super_devices = data.get("super_block_devices")
-        if not isinstance(super_devices, list) or "super" not in super_devices:
+        if (not isinstance(super_devices, list)
+                or not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
+                           for name in super_devices)
+                or "super" not in super_devices):
             raise ValueError("partition inventory must identify the super block device")
         if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
                    for name in list(direct) + list(logical)):
