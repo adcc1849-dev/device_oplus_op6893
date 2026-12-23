@@ -10,7 +10,7 @@ SENSOR_RE = re.compile(
     r"(?im)^\s*sensorIdx\[\d+\]\s*=\s*0x[0-9a-f]+\s*;\s*([A-Z0-9]+)\s*;"
 )
 TUNING_RE = re.compile(
-    r"^odm/lib64/([a-z0-9]+)_mipi_(?:raw|mono)\d*_tuning\.so$",
+    r"^odm/lib64/([a-z0-9]+)_mipi_(?:raw|mono)_?\d*_tuning\.so$",
     re.IGNORECASE,
 )
 ALIASES = {"gco2m1b": "gc02m1b"}
