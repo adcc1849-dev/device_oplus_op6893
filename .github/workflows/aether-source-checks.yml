@@ -102,7 +102,7 @@ jobs:
         run: |
           grep -Fq 'AB_OTA_UPDATER := false' device.mk
           grep -Fq 'TARGET_OTA_ASSERT_DEVICE := denniz,OP515BL1' BoardConfig.mk
-          ! grep -R -Eiq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|WITH_SU[[:space:]]*:?=[[:space:]]*true|ro\\.debuggable[[:space:]]*=[[:space:]]*1|ro\\.secure[[:space:]]*=[[:space:]]*0|persist\\.service\\.debuggable[[:space:]]*=[[:space:]]*1|persist\\.service\\.adb\\.enable[[:space:]]*=[[:space:]]*1|persist\\.sys\\.usb\\.config[[:space:]]*=.*adb' aether_op6893.mk device.mk configs/props rootdir
+          ! grep -R -Eiq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|WITH_SU[[:space:]]*:?=[[:space:]]*true|ro\\.debuggable[[:space:]]*=[[:space:]]*1|ro\\.secure[[:space:]]*=[[:space:]]*0|persist\\.service\\.debuggable[[:space:]]*=[[:space:]]*1|persist\\.service\\.adb\\.enable[[:space:]]*=[[:space:]]*1|ro\\.adb\\.secure[[:space:]]*=[[:space:]]*0|service\\.adb\\.root[[:space:]]*=[[:space:]]*1|persist\\.sys\\.root_access[[:space:]]*=[[:space:]]*[1-3]|persist\\.sys\\.usb\\.config[[:space:]]*=.*adb' aether_op6893.mk device.mk configs/props rootdir
           grep -Fq 'BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3' BoardConfig.mk
           grep -Fq 'external/avb/test/data/testkey_rsa2048.pem' BoardConfig.mk
           ! grep -Eq '^[[:space:]]*BOARD_AVB_KEY_PATH[[:space:]]*[:?+]?=' BoardConfig.mk
