@@ -53,7 +53,7 @@ def fixture(root):
         archive.writestr("META/otakeys.txt", "synthetic OTA public key fixture\n")
         archive.writestr("PRODUCT/build.prop",
             "ro.aether.version=27.3.1\nro.aether.codename=denniz\n")
-        archive.writestr("SYSTEM/build.prop", "ro.build.fingerprint=" + fingerprint + "\n")
+        archive.writestr("SYSTEM/build.prop", "ro.build.version.release=16\nro.build.version.sdk=36\nro.build.fingerprint=" + fingerprint + "\n")
         archive.writestr("PRODUCT/app/AetherLauncher/AetherLauncher.apk", b"synthetic APK fixture")
         for image in IMAGES:
             archive.writestr("IMAGES/" + image, ("synthetic " + image).encode())
