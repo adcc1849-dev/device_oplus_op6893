@@ -642,6 +642,12 @@ jobs:
           ET.parse("apps/AetherLauncher/res/drawable/ic_aether_launcher_foreground.xml")
           icon = ET.parse("apps/AetherLauncher/res/mipmap-anydpi-v26/ic_launcher.xml").getroot()
           assert icon.tag == "adaptive-icon"
+          assert icon.find("background") is not None
+          assert icon.find("foreground") is not None
+          monochrome = icon.find("monochrome")
+          assert monochrome is not None
+          assert monochrome.get("{%s}drawable" % ns["a"]) == "@drawable/ic_aether_launcher_monochrome"
+          ET.parse("apps/AetherLauncher/res/drawable/ic_aether_launcher_monochrome.xml")
           app = manifest.find("application")
           assert app.get("{%s}icon" % ns["a"]) == "@mipmap/ic_launcher"
           assert app.get("{%s}roundIcon" % ns["a"]) == "@mipmap/ic_launcher"
