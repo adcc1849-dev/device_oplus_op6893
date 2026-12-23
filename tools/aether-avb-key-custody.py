@@ -44,8 +44,16 @@ def inspect_key(role, raw_path, source_root):
         pass
     if stat.st_uid != os.geteuid():
         return False, f"{role}: key file is not owned by the current build user"
-    if stat.st_mode & 0o077:
-        return False, f"{role}: key permissions are too broad; require owner-only access (0600)"
+    if (stat.st_mode & 0o777) not in (0o400, 0o600):
+        return False, f"{role}: key permissions must be owner-read-only (0400) or owner read/write (0600)"
+    try:
+        parent_stat = resolved.parent.stat()
+    except OSError as error:
+        return False, f"{role}: cannot inspect key directory ({error})"
+    if parent_stat.st_uid != os.geteuid() or (parent_stat.st_mode & 0o022):
+        return False, f"{role}: key directory must be owned by the build user and not group/world-writable"
+    if stat.st_nlink != 1:
+        return False, f"{role}: hard-linked key files are not accepted"
     if stat.st_size < 256:
         return False, f"{role}: key file is unexpectedly small"
     try:
@@ -93,6 +101,19 @@ def main():
     if missing:
         print("[BLOCKER] missing AVB release key role(s): " + ", ".join(missing))
         return 1
+
+    identities = {}
+    for role, raw_path in supplied.items():
+        try:
+            key_path = Path(raw_path).expanduser().resolve(strict=True)
+            key_stat = key_path.stat()
+        except OSError:
+            continue
+        identity = (key_stat.st_dev, key_stat.st_ino)
+        if identity in identities:
+            print(f"[BLOCKER] {role} and {identities[identity]} reuse the same private key file")
+            return 1
+        identities[identity] = role
 
     failures = 0
     print("AETHER AVB release-key custody check")
