@@ -53,6 +53,10 @@ public final class HomeActivity extends Activity {
     private LinearLayout dock;
     private EditText search;
     private TextView layoutButton;
+    private TextClock clock;
+    private android.graphics.drawable.GradientDrawable layoutBackground;
+    private android.graphics.drawable.GradientDrawable searchBackground;
+    private android.graphics.drawable.GradientDrawable dockBackground;
     private int gridColumns = 4;
     private int iconSizeDp = 48;
     private int tileHeightDp = 102;
@@ -91,6 +95,8 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        applyLayoutPreset();
+        applyHomePreferences();
         loadApps();
         renderApps(search == null ? "" : search.getText().toString());
     }
@@ -135,13 +141,25 @@ public final class HomeActivity extends Activity {
         TextView heading = text("Good day.", 30, INK, true);
         headingRow.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        TextClock clock = new TextClock(this);
+        clock = new TextClock(this);
         clock.setFormat24Hour("HH:mm");
         clock.setFormat12Hour("h:mm a");
         clock.setTextSize(18);
         clock.setTextColor(MUTED);
         clock.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         headingRow.addView(clock, new LinearLayout.LayoutParams(-2, -2));
+
+        ImageView settingsIcon = new ImageView(this);
+        settingsIcon.setImageResource(R.drawable.ic_settings_24);
+        settingsIcon.setContentDescription("AETHER Home settings");
+        settingsIcon.setFocusable(true);
+        settingsIcon.setPadding(dp(8), dp(8), dp(8), dp(8));
+        settingsIcon.setOnClickListener(view ->
+                startActivity(new Intent(this, SettingsActivity.class)));
+        LinearLayout.LayoutParams settingsParams =
+                new LinearLayout.LayoutParams(dp(40), dp(40));
+        settingsParams.leftMargin = dp(8);
+        headingRow.addView(settingsIcon, settingsParams);
 
 
         TextView subtitle = text("Your space, at a glance.", 14, MUTED, false);
@@ -152,8 +170,7 @@ public final class HomeActivity extends Activity {
 
         layoutButton = text("", 12, ACCENT, true);
         layoutButton.setPadding(dp(12), dp(8), dp(12), dp(8));
-        android.graphics.drawable.GradientDrawable layoutBackground =
-                new android.graphics.drawable.GradientDrawable();
+        layoutBackground = new android.graphics.drawable.GradientDrawable();
         layoutBackground.setColor(Color.argb(190, 255, 255, 255));
         layoutBackground.setCornerRadius(dp(16));
         layoutBackground.setStroke(dp(1), Color.rgb(229, 231, 240));
@@ -168,8 +185,7 @@ public final class HomeActivity extends Activity {
         search.setHintTextColor(MUTED);
         search.setTextColor(INK);
         search.setPadding(dp(16), 0, dp(16), 0);
-        android.graphics.drawable.GradientDrawable searchBackground =
-                new android.graphics.drawable.GradientDrawable();
+        searchBackground = new android.graphics.drawable.GradientDrawable();
         searchBackground.setColor(Color.argb(224, 255, 255, 255));
         searchBackground.setCornerRadius(dp(18));
         searchBackground.setStroke(dp(1), Color.rgb(228, 230, 239));
@@ -191,8 +207,7 @@ public final class HomeActivity extends Activity {
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
         dock.setPadding(dp(10), dp(8), dp(10), dp(8));
-        android.graphics.drawable.GradientDrawable dockBackground =
-                new android.graphics.drawable.GradientDrawable();
+        dockBackground = new android.graphics.drawable.GradientDrawable();
         dockBackground.setColor(Color.argb(218, 255, 255, 255));
         dockBackground.setCornerRadius(dp(24));
         dockBackground.setStroke(dp(1), Color.argb(210, 255, 255, 255));
@@ -239,6 +254,27 @@ public final class HomeActivity extends Activity {
             layoutButton.setText("AETHER Simple  ·  4 columns  ▾");
         }
         if (grid != null) grid.setColumnCount(gridColumns);
+    }
+
+    private void applyHomePreferences() {
+        SharedPreferences preferences = getSharedPreferences("aether_home", MODE_PRIVATE);
+        boolean showClock = preferences.getBoolean("show_clock", true);
+        boolean showLabels = preferences.getBoolean("show_app_labels", true);
+        boolean translucent = preferences.getBoolean("translucent_surfaces", true);
+        if (clock != null) clock.setVisibility(showClock ? View.VISIBLE : View.GONE);
+        int surfaceColor = translucent
+                ? Color.argb(218, 255, 255, 255)
+                : Color.WHITE;
+        int searchColor = translucent
+                ? Color.argb(224, 255, 255, 255)
+                : Color.WHITE;
+        if (layoutBackground != null) {
+            layoutBackground.setColor(translucent
+                    ? Color.argb(190, 255, 255, 255) : Color.WHITE);
+        }
+        if (searchBackground != null) searchBackground.setColor(searchColor);
+        if (dockBackground != null) dockBackground.setColor(surfaceColor);
+        if (grid != null) renderApps(search == null ? "" : search.getText().toString());
     }
 
     private void showLayoutPicker() {
@@ -326,6 +362,8 @@ public final class HomeActivity extends Activity {
 
         TextView label = text(app.label, gridColumns >= 5 ? 10.5f : 11f, INK, false);
         label.setGravity(Gravity.CENTER);
+        label.setVisibility(getSharedPreferences("aether_home", MODE_PRIVATE)
+                .getBoolean("show_app_labels", true) ? View.VISIBLE : View.GONE);
         label.setMaxLines(2);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams labelParams =
