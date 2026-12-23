@@ -224,6 +224,19 @@ jobs:
           grep -Fq 'No successful AETHER build' AETHER_RELEASE_GATES.md
           echo "Safety guardrails and documented release blockers are present."
 
+
+      - name: Audit AVB chain configuration and release blockers
+        run: |
+          python3 -m py_compile tools/aether-avb-audit.py
+          python3 tools/aether-avb-audit.py BoardConfig.mk | tee avb-audit.txt
+          grep -Fq 'AVB flags 3 disable hashtree and verification' avb-audit.txt
+          grep -Fq 'BOARD_AVB_KEY_PATH is unset' avb-audit.txt
+          grep -Fq 'BOARD_AVB_RECOVERY_KEY_PATH uses an AOSP test key' avb-audit.txt
+          if python3 tools/aether-avb-audit.py BoardConfig.mk --release; then
+            echo "AVB release audit unexpectedly passed with known blockers" >&2
+            exit 1
+          fi
+
       - name: Ensure no private signing material is committed
         run: |
           python3 - <<'PY'
