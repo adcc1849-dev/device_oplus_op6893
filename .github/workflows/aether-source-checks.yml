@@ -229,8 +229,8 @@ jobs:
         run: |
           python3 -m py_compile tools/aether-camera-provenance-audit.py
           python3 tools/aether-camera-provenance-audit.py proprietary-files.txt | tee camera-audit.txt
-          grep -Fq 'project 20615' camera-audit.txt
-          grep -Fq 'not proof of sensor incompatibility' camera-audit.txt
+          grep -Fq '20615 (' camera-audit.txt
+          grep -Fq 'must not be treated as the handset project ID' camera-audit.txt
           if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --release; then
             echo "Camera provenance release audit unexpectedly passed with unmapped project IDs" >&2
             exit 1
