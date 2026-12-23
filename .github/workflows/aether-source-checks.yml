@@ -578,7 +578,7 @@ jobs:
           git -C "$temp/kernel" add Makefile arch/arm64/configs/mt6893_defconfig
           git -C "$temp/kernel" commit -qm "synthetic kernel fixture"
           kernel_fixture_commit="$(git -C "$temp/kernel" rev-parse HEAD)"
-          printf 'AETHER_KERNEL_SOURCE_REVISION := %s\\n' "$kernel_fixture_commit" >> "$temp/BoardConfig.mk"
+          printf 'AETHER_KERNEL_SOURCE_REVISION := %s\n' "$kernel_fixture_commit" >> "$temp/BoardConfig.mk"
           cat > "$temp/evidence.json" <<'EOF'
           {
             "kernel_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
