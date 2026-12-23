@@ -744,7 +744,7 @@ jobs:
           source = Path("rootdir/etc/fstab.mt6893").read_text(encoding="utf-8")
           old = "system                                                  /system"
           assert old in source
-          Path(sys.argv[1]).write_text(source.replace(old, "system_missing                                          /system", 1),
+          Path(sys.argv[1]).write_text(source.replace(old, "system_missing                                          /system"),
                                        encoding="utf-8")
           PY
           if python3 tools/aether-ota-partition-audit.py releasetools.py "$temp/bad_fstab.mt6893" \
