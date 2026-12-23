@@ -16,13 +16,7 @@ def read_make_vars(path):
             values[key] = (values.get(key, "") + " " + value).strip()
     return values
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("board_config", nargs="?", default="BoardConfig.mk")
-    parser.add_argument("--release", action="store_true",
-                        help="fail if any known release blocker remains")
-    args = parser.parse_args()
-    values = read_make_vars(args.board_config)
+def audit_values(values):
     blockers = []
     required = ("BOARD_AVB_ENABLE",)
     for key in required:
@@ -66,6 +60,16 @@ def main():
     for location, keys in locations.items():
         if len(keys) > 1:
             blockers.append(f"rollback index location {location} is reused by {', '.join(sorted(keys))}")
+    return blockers
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("board_config", nargs="?", default="BoardConfig.mk")
+    parser.add_argument("--release", action="store_true",
+                        help="fail if any known release blocker remains")
+    args = parser.parse_args()
+    values = read_make_vars(args.board_config)
+    blockers = audit_values(values)
     print("AETHER AVB static audit")
     print(f"  BOARD_AVB_ENABLE: {values.get('BOARD_AVB_ENABLE', '<unset>')}")
     print(f"  top-level key: {values.get('BOARD_AVB_KEY_PATH', '<unset>')}")
