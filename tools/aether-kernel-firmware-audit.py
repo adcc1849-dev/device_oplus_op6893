@@ -60,8 +60,9 @@ def main():
     # SELINUX and SECURITY are enabled. Treat omitted parent symbols in a
     # defconfig as implied, but retain a review gate for the final .config.
     if config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
-        config.setdefault("CONFIG_SECURITY_SELINUX", "y (implied by SELINUX_DEVELOP)")
-        config.setdefault("CONFIG_SECURITY", "y (implied by SELINUX_DEVELOP)")
+        config.setdefault("CONFIG_SECURITY_SELINUX", "y")
+        config.setdefault("CONFIG_SECURITY", "y")
+        reviews.append("SELinux parent symbols are implied by SELINUX_DEVELOP in defconfig; confirm generated .config and enforcing runtime state")
 
     for key, expected in REQUIRED.items():
         actual = config.get(key, "<unset>")
