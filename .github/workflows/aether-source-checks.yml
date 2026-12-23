@@ -477,6 +477,7 @@ jobs:
           (bootloader) product: oplus6893
           (bootloader) unlocked: yes
           (bootloader) secure: yes
+          (bootloader) is-userspace: no
           (bootloader) version-bootloader: test-bootloader
           (bootloader) partition-size:boot: 0x02000000
           (bootloader) partition-size:recovery: 0x08000000
