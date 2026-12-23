@@ -78,7 +78,7 @@ def validate_cve_inventory(path, expected_commit, kernel_source=None):
             errors.append(f"{prefix} must be an object")
             continue
         cve = entry.get("cve_id")
-        if not isinstance(cve, str) or not re.fullmatch(r"CVE-\\d{4}-\\d{4,}", cve):
+        if not isinstance(cve, str) or not re.fullmatch(r"CVE-\d{4}-\d{4,}", cve):
             errors.append(f"{prefix} has an invalid cve_id")
         elif cve in seen:
             errors.append(f"CVE inventory contains duplicate {cve}")
