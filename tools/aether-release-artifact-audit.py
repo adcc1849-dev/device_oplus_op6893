@@ -146,7 +146,11 @@ def main():
         blockers.append("full Android build log does not contain the successful build completion marker")
     if not product_target_seen:
         blockers.append("full Android build log does not identify the aether_op6893 product target")
-    properties, misc, apkcerts = read_target_files(args.target_files, blockers)
+    try:
+        properties, misc, apkcerts = read_target_files(args.target_files, blockers)
+    except (OSError, zipfile.BadZipFile, RuntimeError, KeyError) as error:
+        blockers.append(f"could not inspect target-files ZIP contents: {error}")
+        properties, misc, apkcerts = None, None, ""
     if apkcerts is None:
         apkcerts = ""
 
