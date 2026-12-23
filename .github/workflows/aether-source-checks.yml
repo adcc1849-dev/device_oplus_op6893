@@ -995,6 +995,8 @@ jobs:
                            "toggle.setContentDescription",
                            "These options customize AETHER Home only"):
               assert required in settings_source, "Home settings source missing " + required
+          assert '.remove("dock_apps")' not in settings_source
+          assert '.remove("dock_apps_order")' not in settings_source
           for required in ("queryIntentActivities", "ACTION_MAIN", "CATEGORY_LAUNCHER",
                            "startActivity(intent)", "onResume", "TextWatcher",
                            "showLayoutPicker", "SharedPreferences", "gridColumns",
