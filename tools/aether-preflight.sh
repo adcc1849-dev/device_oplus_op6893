@@ -150,7 +150,7 @@ if grep -Fq 'external/avb/test/data/testkey_rsa2048.pem' "$DEVICE_DIR/BoardConfi
     warn "AOSP test AVB private key path is still configured; never ship this"
 fi
 
-if grep -Eq 'package_extract_file\("(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "$DEVICE_DIR/releasetools.py"; then
+if grep -Eq 'AddImage\(info, "(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "$DEVICE_DIR/releasetools.py"; then
     warn "OTA releasetools writes boot-chain images unconditionally; partition assumptions need device proof"
 fi
 
