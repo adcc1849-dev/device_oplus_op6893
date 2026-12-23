@@ -100,6 +100,28 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
     exit 1
 fi
 
+# A dependency symlink must not escape the Android source root.
+mkdir -p "$TMP_ROOT/outside"
+ln -s "$TMP_ROOT/outside" "$TMP_ROOT/vendor/oplus/op6893/escape"
+python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as source:
+    data = json.load(source)
+data.append({
+    "repository": "example/escape",
+    "branch": "main",
+    "target_path": "vendor/oplus/op6893/escape",
+})
+with open(path, "w", encoding="utf-8") as target:
+    json.dump(data, target)
+PY
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted a dependency symlink escaping the source root" >&2
+    exit 1
+fi
+
 # Non-object manifest entries must fail cleanly rather than crash validation.
 printf '%s\n' '[null]' > "$TEST_DEVICE_DIR/evolution.dependencies"
 if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
