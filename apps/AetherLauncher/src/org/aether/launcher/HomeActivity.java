@@ -360,17 +360,31 @@ public final class HomeActivity extends Activity {
     private void renderDock() {
         if (dock == null) return;
         dock.removeAllViews();
-        Set<String> pinned = getSharedPreferences("aether_home", MODE_PRIVATE)
-                .getStringSet("dock_apps", Collections.emptySet());
+        Set<String> pinned = new HashSet<>(getSharedPreferences("aether_home", MODE_PRIVATE)
+                .getStringSet("dock_apps", Collections.emptySet()));
+        Set<String> available = new HashSet<>();
+        for (AppEntry app : apps) available.add(app.packageName);
+        boolean pruned = pinned.removeIf(packageName -> !available.contains(packageName));
+        if (pruned) {
+            getSharedPreferences("aether_home", MODE_PRIVATE).edit()
+                    .putStringSet("dock_apps", pinned).apply();
+        }
+        List<String> orderedPackages = new ArrayList<>(pinned);
+        Collections.sort(orderedPackages);
         int count = 0;
-        for (String packageName : pinned) {
+        for (String packageName : orderedPackages) {
             for (AppEntry app : apps) {
                 if (!packageName.equals(app.packageName)) continue;
                 ImageView icon = new ImageView(this);
                 icon.setImageDrawable(app.icon);
                 icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 icon.setContentDescription(app.label);
+                icon.setFocusable(true);
                 icon.setOnClickListener(view -> launch(app));
+                icon.setOnLongClickListener(view -> {
+                    showPinOptions(app);
+                    return true;
+                });
                 LinearLayout.LayoutParams params =
                         new LinearLayout.LayoutParams(0, dp(48), 1f);
                 params.gravity = Gravity.CENTER;
