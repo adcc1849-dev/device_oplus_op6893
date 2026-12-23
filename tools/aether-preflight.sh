@@ -196,7 +196,7 @@ else
     fail "Nord 2-only AETHER OTA assertion was not found"
 fi
 
-if grep -Eiq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|WITH_SU[[:space:]]*:?=[[:space:]]*true|ro\.debuggable[[:space:]]*=[[:space:]]*1|ro\.secure[[:space:]]*=[[:space:]]*0|persist\.service\.debuggable[[:space:]]*=[[:space:]]*1|persist\.service\.adb\.enable[[:space:]]*=[[:space:]]*1|persist\.sys\.usb\.config[[:space:]]*=.*adb|sys\.usb\.config[[:space:]]*=.*adb' \
+if grep -R -Eiq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|WITH_SU[[:space:]]*:?=[[:space:]]*true|ro\.debuggable[[:space:]]*=[[:space:]]*1|ro\.secure[[:space:]]*=[[:space:]]*0|persist\.service\.debuggable[[:space:]]*=[[:space:]]*1|persist\.service\.adb\.enable[[:space:]]*=[[:space:]]*1|persist\.sys\.usb\.config[[:space:]]*=.*adb|sys\.usb\.config[[:space:]]*=.*adb' \
     "$DEVICE_DIR/aether_op6893.mk" "$DEVICE_DIR/device.mk" \
     "$DEVICE_DIR/configs/props" "$DEVICE_DIR/rootdir"; then
     fail "AETHER product/device configuration enables root, debuggable mode, or persistent ADB"
