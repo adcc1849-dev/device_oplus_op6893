@@ -101,6 +101,11 @@ AOSP references:
 - The platform overlay therefore disables `config_zramWriteback`, and the ZRAM fstab entry does not reserve a backing-store allocation. Do not re-enable writeback unless the shipped kernel config and runtime sysfs interface both prove support.
 - Source reference: `Evolution-X-Devices/kernel_oplus_mt6893`, branch `bka`, files `arch/arm64/configs/mt6893_defconfig` and `drivers/block/zram/Kconfig`.
 
+### 8. Userdata F2FS flush semantics
+- The userdata mount uses `fsync_mode=posix` rather than `nobarrier`. F2FS documents `nobarrier` as suppressing cache-flush commands for non-atomic files; retain POSIX semantics unless the UFS device's power-loss behavior and cache-flush guarantees are independently validated.
+- This change is intended to improve durability under unexpected power loss without switching to the substantially heavier `strict` mode. It still requires device-level performance, suspend/resume, and power-cut testing before release.
+- Reference: Linux F2FS mount-option documentation, https://www.kernel.org/doc/html/v5.7/filesystems/f2fs.html
+
 ## Required build validation
 
 Run from a correctly initialized Android build environment after all manifest dependencies are synced:
