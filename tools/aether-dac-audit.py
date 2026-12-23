@@ -14,6 +14,7 @@ BASELINE = {
     "/dev/goodix_fp",
     "/dev/gps_emi",
     "/dev/kmsg",
+    "/dev/mali0",
     "/dev/oplus_display",
     "/dev/pmem_multimedia",
     "/dev/uio0",
@@ -46,9 +47,11 @@ def main() -> int:
         return 2
     observed = set()
     for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
-        match = re.match(r"^\s*chmod\s+(?:0666|0777)\s+(\S+)", line)
-        if match:
-            observed.add(match.group(1))
+        # Parse numeric chmod modes rather than matching only two spellings.
+        # The old expression missed equivalent forms such as `chmod 666`.
+        match = re.match(r"^\s*chmod\s+([0-7]{3,4})\s+(\S+)", line)
+        if match and (int(match.group(1), 8) & 0o002):
+            observed.add(match.group(2))
     added = sorted(observed - BASELINE)
     removed = sorted(BASELINE - observed)
     if added or removed:
