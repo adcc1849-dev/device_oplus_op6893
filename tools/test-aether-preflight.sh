@@ -42,7 +42,7 @@ grep -Fq "No Google-specific SELinux domain or hotword permission residue remain
 
 # Persistent ADB/root/debuggable settings must fail the security preflight.
 cp "$TEST_DEVICE_DIR/configs/props/system.prop" "$TMP_ROOT/system.prop.secure"
-printf '\\nro.debuggable=1\\n' >> "$TEST_DEVICE_DIR/configs/props/system.prop"
+printf '\nro.debuggable=1\n' >> "$TEST_DEVICE_DIR/configs/props/system.prop"
 if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
     echo "Preflight unexpectedly accepted a debuggable system property" >&2
     exit 1
