@@ -513,7 +513,7 @@ jobs:
           with open(source, encoding="utf-8") as stream:
               data = json.load(stream)
           data["direct_partitions"].remove("vbmeta_vendor")
-          data["release_ready"] = False
+          data["release_ready"] = True
           with open(target, "w", encoding="utf-8") as stream:
               json.dump(data, stream)
           PY
@@ -522,6 +522,31 @@ jobs:
             echo "OTA audit unexpectedly accepted an incomplete device inventory" >&2
             exit 1
           fi
+          python3 - "$temp/inventory.json" "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" <<'PY'
+          import copy
+          import datetime
+          import json
+          import sys
+          source, stale_path, name_path, size_path = sys.argv[1:]
+          with open(source, encoding="utf-8") as stream:
+              base = json.load(stream)
+          stale = copy.deepcopy(base)
+          stale["captured_at_utc"] = (datetime.datetime.now(datetime.timezone.utc)
+                                      - datetime.timedelta(days=31)).isoformat()
+          bad_name = copy.deepcopy(base)
+          bad_name["direct_partitions"][0] = {"not": "a partition name"}
+          bad_size = copy.deepcopy(base)
+          del bad_size["partition_sizes_bytes"]["vbmeta_vendor"]
+          for path, data in ((stale_path, stale), (name_path, bad_name), (size_path, bad_size)):
+              with open(path, "w", encoding="utf-8") as stream:
+                  json.dump(data, stream)
+          PY
+          for invalid in "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json"; do
+            if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$invalid" --release; then
+              echo "OTA audit unexpectedly accepted invalid device evidence: $invalid" >&2
+              exit 1
+            fi
+          done
           printf 'dtbo\nvbmeta\nvbmeta_system\nvbmeta_vendor\n' > "$temp/legacy_inventory.txt"
           if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
             --partition-inventory "$temp/legacy_inventory.txt" --release; then
