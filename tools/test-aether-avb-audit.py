@@ -59,7 +59,7 @@ BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 3
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert any("rollback index location 0 is reused" in item for item in blockers), blockers
 
-        disabled_verification = valid + "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3\\n"
+        disabled_verification = valid + "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3\n"
         path.write_text(disabled_verification, encoding="utf-8")
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert any("disable hashtree and verification" in item for item in blockers), blockers
