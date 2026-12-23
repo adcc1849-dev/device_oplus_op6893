@@ -1015,6 +1015,10 @@ jobs:
                            "setDecorFitsSystemWindows(false)", "WindowInsets.Type.systemBars()",
                            "WindowInsets.Type.displayCutout()", "setNavigationBarContrastEnforced(false)", "WindowInsetsController",
                            "setSystemBarsAppearance", "TextClock", "showPinOptions", "renderDock", "dock_apps",
+                           "dock_apps_order", "getDockPackages", "saveDockPackages",
+                           "Collections.swap(pinned, currentIndex, currentIndex - 1)",
+                           "Collections.swap(pinned, currentIndex, currentIndex + 1)",
+                           "Move left", "Move right",
                            "EditorInfo.IME_ACTION_SEARCH", "setOnEditorActionListener",
                            "hideSoftInputFromWindow", "Search installed apps",
                            "Long-press an app to add it to your dock"):
