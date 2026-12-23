@@ -709,6 +709,7 @@ jobs:
             Name: odm
           Group table:
             Name: main
+            Maximum size: 10196353024 bytes
           Block device table:
             Partition name: super
             Size: 10200547328 bytes
@@ -717,6 +718,8 @@ jobs:
             --fastboot "$temp/fastboot.txt" --lpdump "$temp/lpdump.txt" \
             --output "$temp/inventory.json"
           grep -Fq '"release_ready": true' "$temp/inventory.json"
+          grep -Fq '"schema_version": 2' "$temp/inventory.json"
+          grep -Fq '"main": 10196353024' "$temp/inventory.json"
           python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
             --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
             --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release
