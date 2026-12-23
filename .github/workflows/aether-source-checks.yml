@@ -1026,7 +1026,8 @@ jobs:
                            "dock_apps_order", "getDockPackages", "saveDockPackages",
                            "Collections.swap(pinned, currentIndex, currentIndex - 1)",
                            "Collections.swap(pinned, currentIndex, currentIndex + 1)",
-                           "Move left", "Move right",
+                           "Move left", "Move right", "App info",
+                           "Settings.ACTION_APPLICATION_DETAILS_SETTINGS", "openAppInfo",
                            "EditorInfo.IME_ACTION_SEARCH", "setOnEditorActionListener",
                            "hideSoftInputFromWindow", "Search installed apps",
                            "Long-press an app to add it to your dock"):
