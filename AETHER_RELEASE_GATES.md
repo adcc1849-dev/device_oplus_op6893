@@ -26,7 +26,19 @@ Before release:
 
 Do not simply delete the AVB flags or replace key paths without validating the complete chain. An inconsistent AVB configuration can make the device unbootable.
 
-### 2. Firmware compatibility
+### 2. Google Mobile Services exclusion
+
+The AETHER product sets `WITH_GMS := false` before inheriting the Evolution/Lineage common product configuration. The inspected common product makefiles gate their GMS package-set inheritance on `WITH_GMS == true`; the device tree itself also does not intentionally add a GMS package set.
+
+This is a source-level configuration check, not proof that the final image contains no Google service or privileged package. Before release:
+- Inspect the resolved product package list and generated target-files package manifest for GMS packages, Google privileged apps, setup components, and unintended Google services.
+- Inspect installed APK/APEX contents and init/service definitions in the built images.
+- Keep generic Android platform components and codec configuration files distinct from GMS; a Google-named codec XML file alone is not a GMS service.
+- Record the audit output for the exact build revision.
+
+The inherited Evolution common makefile may still set the informational `ro.com.google.clientidbase` property when no client ID is supplied. That property alone does not install or enable GMS; do not treat it as proof of GMS presence or absence.
+
+### 3. Firmware compatibility
 
 The exact firmware baseline required by the Android 16 device build has not been established against the Nord 2's current OxygenOS A.20 / Android 11 baseline.
 
@@ -36,7 +48,7 @@ Before release:
 - Document a safe firmware migration path.
 - Do not assume A.20 firmware is compatible, and do not flash firmware based on an unverified third-party claim.
 
-### 3. Partition map and recovery
+### 4. Partition map and recovery
 
 The device tree describes dynamic partitions and a recovery-based, non-A/B OTA model. The exact live partition map and every partition target used by the custom releasetools script still require confirmation on the target device.
 
@@ -47,7 +59,7 @@ Before release:
 - Validate recovery boot, sideload, data format/encryption behavior, and a complete restore path.
 - Keep `AB_OTA_UPDATER := false` unless the device's slot and Virtual A/B support are independently proven.
 
-### 4. Kernel security
+### 5. Kernel security
 
 The inherited MT6893 kernel reports Linux 4.19.325. The upstream 4.19 stable series is end-of-life; downstream commits alone do not prove complete security maintenance.
 
@@ -57,7 +69,7 @@ Before release:
 - Establish a maintainable vendor-kernel backport process or evaluate a realistic newer-kernel port.
 - Never advertise current kernel security support based only on the Android vendor security patch property.
 
-### 5. Proprietary dependency provenance
+### 6. Proprietary dependency provenance
 
 The camera proprietary dependency and its source availability/provenance remain unverified. All proprietary blobs must be extracted from a matching, legally usable firmware source and checked for correct device variant and API compatibility.
 
