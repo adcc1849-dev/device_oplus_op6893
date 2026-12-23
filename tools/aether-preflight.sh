@@ -185,7 +185,8 @@ if command -v python3 >/dev/null 2>&1; then
         if [ -z "${AETHER_KERNEL_SECURITY_EVIDENCE:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE"
         else
-            kernel_args+=(--security-evidence "$AETHER_KERNEL_SECURITY_EVIDENCE" --release)
+            kernel_args+=(--security-evidence "$AETHER_KERNEL_SECURITY_EVIDENCE" \
+                --kernel-source "$TOP/kernel/oplus/mt6893" --release)
             kernel_release_audit=1
         fi
     fi
