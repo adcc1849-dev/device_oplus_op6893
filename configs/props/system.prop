@@ -102,11 +102,6 @@ persist.radio.is_vonr_enabled_0=true
 persist.radio.is_vonr_enabled_1=true
 persist.vendor.vonr_setting_support=1
 
-#ADB
-persist.service.adb.enable=1
-persist.service.debuggable=1
-persist.sys.usb.config=mtp,adb
-
 #Camera
 persist.camera.HAL3.enabled=1
 persist.camera.eis.enabled=1
