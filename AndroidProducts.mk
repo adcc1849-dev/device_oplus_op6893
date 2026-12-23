@@ -15,4 +15,5 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/lineage_op6893.mk
+    $(LOCAL_DIR)/lineage_op6893.mk \
+    $(LOCAL_DIR)/aether_op6893.mk
