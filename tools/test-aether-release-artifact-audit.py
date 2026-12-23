@@ -107,7 +107,7 @@ def main():
         target, build_log, report, report_data = fixture(root)
         rewrite_member(
             target, "META/apkcerts.txt",
-            'name="AetherLauncher.apk" certificate="platform" private_key="build/make/target/product/security/platform.pk8"\\n',
+            'name="AetherLauncher.apk" certificate="platform" private_key="build/make/target/product/security/platform.pk8"\n',
         )
         report_data["target_files_sha256"] = digest(target)
         report.write_text(json.dumps(report_data, indent=2), encoding="utf-8")
