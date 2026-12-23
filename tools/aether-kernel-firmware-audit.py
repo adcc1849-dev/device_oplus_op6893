@@ -4,6 +4,7 @@ import argparse
 import datetime
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -47,6 +48,7 @@ def main():
     parser.add_argument("--kernel-makefile", type=Path, required=True)
     parser.add_argument("--board-config", type=Path, required=True)
     parser.add_argument("--security-evidence", type=Path)
+    parser.add_argument("--kernel-source", type=Path)
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
 
@@ -142,10 +144,23 @@ def main():
                 blockers.append("cve_review_date must use YYYY-MM-DD format")
         if version and evidence.get("kernel_version") != version:
             blockers.append("security evidence kernel_version does not match the kernel Makefile")
+        if args.release:
+            if args.kernel_source is None or not args.kernel_source.is_dir():
+                blockers.append("release mode requires the exact kernel source checkout via --kernel-source")
+            else:
+                try:
+                    actual_commit = subprocess.run(
+                        ["git", "-C", str(args.kernel_source), "rev-parse", "HEAD"],
+                        check=True, capture_output=True, text=True, timeout=15,
+                    ).stdout.strip()
+                    if evidence.get("kernel_commit") != actual_commit:
+                        blockers.append("security evidence kernel_commit does not match the checked-out kernel source HEAD")
+                except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                    blockers.append(f"could not verify kernel source Git HEAD: {error}")
 
     for item in blockers:
         print("[BLOCKER] " + item)
-    if args.release and (blockers or reviews):
+    if args.release and (args.kernel_source is None or blockers or reviews):
         print(f"[BLOCKER] kernel/firmware release audit failed ({len(blockers)} blocker(s), {len(reviews)} review item(s))")
         return 1
     if blockers or reviews:
