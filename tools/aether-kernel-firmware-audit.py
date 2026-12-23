@@ -45,6 +45,18 @@ def parse_config(path):
     return values
 
 
+
+def validate_review_date(value, label="cve_review_date"):
+    """Reject malformed, future-dated, or stale security review timestamps."""
+    try:
+        reviewed = datetime.date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return [f"{label} must use YYYY-MM-DD format"]
+    age = datetime.date.today() - reviewed
+    if age.days < 0 or age.days > 180:
+        return [f"{label} must be current (not future-dated or older than 180 days)"]
+    return []
+
 def validate_cve_inventory(path, expected_commit, kernel_source=None):
     """Validate CVE dispositions; a matching file hash alone is not an assessment."""
     errors = []
@@ -292,11 +304,18 @@ def main():
             blockers.append("vendor_module_manifest_sha256 must be a 64-character lowercase SHA-256")
         if isinstance(evidence.get("selinux_policy_sha256"), str) and not re.fullmatch(r"[0-9a-f]{64}", evidence["selinux_policy_sha256"]):
             blockers.append("selinux_policy_sha256 must be a 64-character lowercase SHA-256")
-        if isinstance(evidence.get("cve_review_date"), str):
+        blockers.extend(validate_review_date(evidence.get("cve_review_date")))
+        if args.cve_inventory is not None and args.cve_inventory.is_file():
             try:
-                datetime.date.fromisoformat(evidence["cve_review_date"])
-            except ValueError:
-                blockers.append("cve_review_date must use YYYY-MM-DD format")
+                inventory_date = json.loads(
+                    args.cve_inventory.read_text(encoding="utf-8")
+                ).get("reviewed_on")
+                if evidence.get("cve_review_date") != inventory_date:
+                    blockers.append(
+                        "security evidence cve_review_date does not match the CVE inventory reviewed_on date"
+                    )
+            except (OSError, json.JSONDecodeError, AttributeError):
+                pass  # The inventory validator already reports the underlying defect.
         if version and evidence.get("kernel_version") != version:
             blockers.append("security evidence kernel_version does not match the kernel Makefile")
         if actual_kernel_commit and evidence.get("kernel_commit") != actual_kernel_commit:
