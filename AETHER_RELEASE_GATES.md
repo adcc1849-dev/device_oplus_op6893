@@ -106,6 +106,12 @@ AOSP references:
 - This change is intended to improve durability under unexpected power loss without switching to the substantially heavier `strict` mode. It still requires device-level performance, suspend/resume, and power-cut testing before release.
 - Reference: Linux F2FS mount-option documentation, https://www.kernel.org/doc/html/v5.7/filesystems/f2fs.html
 
+### 9. World-writable device and sysfs interfaces
+- `rootdir/etc/init.mt6893.rc` contains world-writable DAC modes for hardware interfaces including `/dev/goodix_fp`, `/dev/oplus_display`, `/dev/uio0`, `/dev/exm0`, `/dev/gps_emi`, `/dev/pmem_multimedia`, `/dev/kmsg`, and multiple `/sys/kernel/oplus_display/*` controls.
+- These modes are not proof of an exploitable path by themselves: SELinux labels and domain permissions may still deny access. They are nevertheless a release-review item because broad DAC permissions increase the impact of any SELinux policy mistake.
+- Before release, map each node to its actual HAL/service consumer, inspect its file context and allow rules, then reduce DAC access to the minimum compatible owner/group/mode. Do not blanket-change modes before verifying vendor HAL operation, fingerprint, display, camera/media, GPS, and charger paths.
+- Device validation must include negative access tests from untrusted app domains and positive operation tests from the intended HAL domains.
+
 ## Required build validation
 
 Run from a correctly initialized Android build environment after all manifest dependencies are synced:
