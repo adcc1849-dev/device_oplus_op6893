@@ -219,3 +219,9 @@ The audit intentionally does not treat fstab as proof of physical partition exis
 ### 18. Hermes client integration boundary
 
 `HERMES_INTEGRATION.md` defines the intended trust boundary for the CMF-hosted Hermes instance: Hermes remains on the CMF Phone 1, while AETHER on the Nord 2 is an unprivileged client. It specifies authenticated pairing, TLS validation, Keystore-backed credential storage, explicit action confirmations, offline behavior and a required protocol-adapter contract. The running Hermes instance's actual API/version/authentication/streaming schema has not been inspected, so no endpoint or port is assumed and no client is shipped yet. This workstream remains design-only until the host contract is verified and end-to-end security tests pass.
+
+### 19. Kernel and firmware evidence audit
+
+`tools/aether-kernel-firmware-audit.py` now checks the MT6893 defconfig for KASLR, panic-on-oops, kernel security framework, SELinux and ZRAM prerequisites; reports SELinux development-mode and ZRAM-writeback review flags; reads the kernel version and vendor SPL metadata; and requires a machine-readable evidence record for the exact kernel commit, CVE review date, vendor-module manifest digest, firmware build/variant and VINTF validation. Release mode fails closed on missing or mismatched evidence. CI exercises the schema using synthetic inputs; those fixtures are not evidence about the Nord 2.
+
+The current dependency remains Linux 4.19.325. The audit marks the upstream-EOL 4.19 series as a release review blocker even if the evidence fields are populated. The actual kernel CVE inventory, vendor module coverage, exact firmware provenance and full VINTF compatibility remain unverified. This tool does not automatically backport kernel fixes or certify runtime SELinux enforcement.
