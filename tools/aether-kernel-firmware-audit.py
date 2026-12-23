@@ -68,7 +68,7 @@ def main():
         makefile = args.kernel_makefile.read_text(encoding="utf-8", errors="replace")
         fields = {}
         for name in ("VERSION", "PATCHLEVEL", "SUBLEVEL"):
-            match = re.search(rf"(?m)^{name}\\s*=\\s*(\\d+)", makefile)
+            match = re.search(rf"(?m)^{name}\s*=\s*(\d+)", makefile)
             if match:
                 fields[name] = match.group(1)
         if len(fields) == 3:
@@ -79,7 +79,7 @@ def main():
         blockers.append(f"kernel Makefile is missing: {args.kernel_makefile}")
 
     board = args.board_config.read_text(encoding="utf-8", errors="replace") if args.board_config.is_file() else ""
-    spl = re.search(r"(?m)^\\s*VENDOR_SECURITY_PATCH\\s*:?=\\s*(\\d{4}-\\d{2}-\\d{2})", board)
+    spl = re.search(r"(?m)^\s*VENDOR_SECURITY_PATCH\s*:?=\s*(\d{4}-\d{2}-\d{2})", board)
     spl_value = spl.group(1) if spl else "<unset>"
 
     print("AETHER MT6893 kernel and firmware audit")
