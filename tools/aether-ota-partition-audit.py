@@ -22,12 +22,7 @@ EXPECTED_OTA_IMAGES = {
 }
 
 
-EXPECTED_OTA_IMAGES = {
-    "dtbo.img": "dtbo",
-    "vbmeta.img": "vbmeta",
-    "vbmeta_system.img": "vbmeta_system",
-    "vbmeta_vendor.img": "vbmeta_vendor",
-}
+
 
 def read_inventory(path):
     raw_text = Path(path).read_text(encoding="utf-8")
