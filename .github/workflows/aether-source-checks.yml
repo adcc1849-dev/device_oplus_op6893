@@ -226,11 +226,33 @@ jobs:
 
       - name: Ensure no private signing material is committed
         run: |
-          if grep -R -l -E --exclude-dir=.git --exclude='*.md' -- 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' .; then
-            echo "Private signing material must never be committed to the device repository" >&2
-            exit 1
-          fi
-          if find . -path './.git' -prune -o -type f \\( -name '*.pk8' -o -name '*private*.pem' -o -name '*release-key*.key' \\) -print | grep .; then
-            echo "Potential private signing-key file found in repository" >&2
-            exit 1
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          root = Path(".")
+          markers = (
+              b"-----BEGIN PRIVATE KEY-----",
+              b"-----BEGIN RSA PRIVATE KEY-----",
+              b"-----BEGIN EC PRIVATE KEY-----",
+              b"-----BEGIN OPENSSH PRIVATE KEY-----",
+          )
+          suspicious = []
+          for path in root.rglob("*"):
+              if ".git" in path.parts or path.is_symlink() or not path.is_file():
+                  continue
+              if path.suffix.lower() in {".pk8"} or (
+                  "private" in path.name.lower() and path.suffix.lower() == ".pem"
+              ) or ("release-key" in path.name.lower() and path.suffix.lower() == ".key"):
+                  suspicious.append(str(path))
+                  continue
+              try:
+                  data = path.read_bytes()
+              except OSError:
+                  continue
+              if any(marker in data for marker in markers):
+                  suspicious.append(str(path))
+          if suspicious:
+              print("Potential private signing material found: " + ", ".join(suspicious), file=sys.stderr)
+              raise SystemExit(1)
+          print("No private signing material found in regular repository files.")
