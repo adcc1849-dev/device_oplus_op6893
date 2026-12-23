@@ -18,6 +18,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.content.SharedPreferences;
 import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.provider.Settings;
 
 public final class SettingsActivity extends Activity {
@@ -95,7 +96,7 @@ public final class SettingsActivity extends Activity {
         defaultHome.setOnClickListener(view -> {
             try {
                 startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
-            } catch (Exception error) {
+            } catch (ActivityNotFoundException | SecurityException error) {
                 Toast.makeText(this, "Home app settings are unavailable", Toast.LENGTH_SHORT).show();
             }
         });
