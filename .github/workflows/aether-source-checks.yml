@@ -34,6 +34,7 @@ jobs:
             --defconfig kernel/oplus/mt6893/arch/arm64/configs/mt6893_defconfig \
             --kernel-makefile kernel/oplus/mt6893/Makefile \
             --board-config BoardConfig.mk > actual-kernel-audit.txt
+          cat actual-kernel-audit.txt
           grep -Fq "kernel version: 4.19.325" actual-kernel-audit.txt
           grep -Fq "CONFIG_RANDOMIZE_BASE: y" actual-kernel-audit.txt
           grep -Fq "CONFIG_SECURITY: y" actual-kernel-audit.txt
