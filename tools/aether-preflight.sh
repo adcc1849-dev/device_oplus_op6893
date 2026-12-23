@@ -396,13 +396,20 @@ if command -v python3 >/dev/null 2>&1; then
     ota_release_audit=0
     ota_args=("$DEVICE_DIR/releasetools.py" "$DEVICE_DIR/rootdir/etc/fstab.mt6893")
     if [ "$RELEASE_MODE" = "1" ]; then
+        ota_inputs_ready=1
         if [ -z "${AETHER_OTA_PARTITION_INVENTORY:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY"
-        elif [ -z "${AETHER_FASTBOOT_EVIDENCE:-}" ]; then
+            ota_inputs_ready=0
+        fi
+        if [ -z "${AETHER_FASTBOOT_EVIDENCE:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_FASTBOOT_EVIDENCE"
-        elif [ -z "${AETHER_LPDUMP_EVIDENCE:-}" ]; then
+            ota_inputs_ready=0
+        fi
+        if [ -z "${AETHER_LPDUMP_EVIDENCE:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_LPDUMP_EVIDENCE"
-        else
+            ota_inputs_ready=0
+        fi
+        if [ "$ota_inputs_ready" -eq 1 ]; then
             ota_args+=(
                 --partition-inventory "$AETHER_OTA_PARTITION_INVENTORY"
                 --board-config "$DEVICE_DIR/BoardConfig.mk"
