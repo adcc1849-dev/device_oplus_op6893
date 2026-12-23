@@ -170,6 +170,8 @@ def main():
         blockers.append("lpdump does not identify the super block device")
     if block_device_sizes.get("super", 0) <= 0:
         blockers.append("lpdump does not provide a positive byte size for the super block device")
+    if "super" in sizes and block_device_sizes.get("super") != sizes["super"]:
+        blockers.append("fastboot super partition size does not match the lpdump super block-device size")
     if group_sizes.get("main", 0) <= 0:
         blockers.append("lpdump does not provide a positive maximum size for the main logical partition group")
     elif group_sizes["main"] > block_device_sizes.get("super", 0):
