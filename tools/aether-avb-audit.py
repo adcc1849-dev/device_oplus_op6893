@@ -36,6 +36,19 @@ def main():
             blockers.append(f"{key} uses an AOSP test key")
     if not values.get("BOARD_AVB_KEY_PATH"):
         blockers.append("BOARD_AVB_KEY_PATH is unset; platform may use its test-key fallback")
+    supported_algorithms = {
+        "SHA256_RSA2048", "SHA256_RSA4096", "SHA256_RSA8192",
+        "SHA512_RSA2048", "SHA512_RSA4096", "SHA512_RSA8192",
+    }
+    for prefix in ("", "RECOVERY_", "VBMETA_SYSTEM_", "VBMETA_VENDOR_"):
+        key_name = "BOARD_AVB_" + prefix + "KEY_PATH"
+        algorithm_name = "BOARD_AVB_" + prefix + "ALGORITHM"
+        if values.get(key_name) and values.get(algorithm_name) not in supported_algorithms:
+            blockers.append(
+                f"{algorithm_name} must name a supported explicit AVB signing algorithm"
+            )
+    if values.get("BOARD_AVB_KEY_PATH") and values.get("BOARD_AVB_ALGORITHM") not in supported_algorithms:
+        blockers.append("BOARD_AVB_ALGORITHM must name a supported explicit top-level AVB signing algorithm")
     for prefix in ("", "RECOVERY_", "VBMETA_SYSTEM_", "VBMETA_VENDOR_"):
         index_key = "BOARD_AVB_" + prefix + "ROLLBACK_INDEX"
         location_key = "BOARD_AVB_" + prefix + "ROLLBACK_INDEX_LOCATION"
