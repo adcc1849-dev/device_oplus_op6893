@@ -78,6 +78,10 @@ def read_inventory(path):
         if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
                    for name in list(direct) + list(logical)):
             raise ValueError("partition inventory contains invalid partition names")
+        if len(direct) != len(set(direct)) or len(logical) != len(set(logical)):
+            raise ValueError("partition inventory contains duplicate direct or logical partition names")
+        if set(direct) & set(logical):
+            raise ValueError("partition inventory classifies a partition as both direct and logical")
         names = set(direct) | set(logical)
         required_direct = {
             "boot", "recovery", "dtbo", "vbmeta", "vbmeta_system",
@@ -97,6 +101,8 @@ def read_inventory(path):
         partition_sizes = data.get("partition_sizes_bytes")
         if not isinstance(partition_sizes, dict):
             raise ValueError("partition inventory must include partition_sizes_bytes")
+        if not set(partition_sizes).issubset(set(direct)):
+            raise ValueError("partition inventory has sizes for partitions absent from direct_partitions")
         required_sized = required_direct - {"super"}
         for partition in required_sized:
             size = partition_sizes.get(partition)
