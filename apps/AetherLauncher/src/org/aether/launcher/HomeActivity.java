@@ -151,7 +151,13 @@ public final class HomeActivity extends Activity {
         root.addView(subtitle, subParams);
 
         layoutButton = text("", 12, ACCENT, true);
-        layoutButton.setPadding(0, dp(12), 0, dp(4));
+        layoutButton.setPadding(dp(12), dp(8), dp(12), dp(8));
+        android.graphics.drawable.GradientDrawable layoutBackground =
+                new android.graphics.drawable.GradientDrawable();
+        layoutBackground.setColor(Color.argb(190, 255, 255, 255));
+        layoutBackground.setCornerRadius(dp(16));
+        layoutBackground.setStroke(dp(1), Color.rgb(229, 231, 240));
+        layoutButton.setBackground(layoutBackground);
         layoutButton.setOnClickListener(view -> showLayoutPicker());
         root.addView(layoutButton);
 
@@ -164,10 +170,11 @@ public final class HomeActivity extends Activity {
         search.setPadding(dp(16), 0, dp(16), 0);
         android.graphics.drawable.GradientDrawable searchBackground =
                 new android.graphics.drawable.GradientDrawable();
-        searchBackground.setColor(Color.WHITE);
+        searchBackground.setColor(Color.argb(224, 255, 255, 255));
         searchBackground.setCornerRadius(dp(18));
         searchBackground.setStroke(dp(1), Color.rgb(228, 230, 239));
         search.setBackground(searchBackground);
+        search.setElevation(dp(2));
         LinearLayout.LayoutParams searchParams =
                 new LinearLayout.LayoutParams(-1, dp(50));
         searchParams.topMargin = dp(22);
@@ -186,11 +193,11 @@ public final class HomeActivity extends Activity {
         dock.setPadding(dp(10), dp(8), dp(10), dp(8));
         android.graphics.drawable.GradientDrawable dockBackground =
                 new android.graphics.drawable.GradientDrawable();
-        dockBackground.setColor(Color.argb(235, 255, 255, 255));
+        dockBackground.setColor(Color.argb(218, 255, 255, 255));
         dockBackground.setCornerRadius(dp(24));
-        dockBackground.setStroke(dp(1), Color.rgb(229, 231, 240));
+        dockBackground.setStroke(dp(1), Color.argb(210, 255, 255, 255));
         dock.setBackground(dockBackground);
-        dock.setElevation(dp(4));
+        dock.setElevation(dp(8));
         LinearLayout.LayoutParams dockParams =
                 new LinearLayout.LayoutParams(-1, dp(68));
         dockParams.topMargin = dp(10);
