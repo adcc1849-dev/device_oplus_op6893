@@ -57,6 +57,9 @@ def read_inventory(path):
                            for name in super_devices)
                 or "super" not in super_devices):
             raise ValueError("partition inventory must identify the super block device")
+        super_sizes = data.get("super_block_device_sizes_bytes")
+        if not isinstance(super_sizes, dict) or not isinstance(super_sizes.get("super"), int) or isinstance(super_sizes.get("super"), bool) or super_sizes.get("super", 0) <= 0:
+            raise ValueError("partition inventory must include a positive byte size for the super block device")
         if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
                    for name in list(direct) + list(logical)):
             raise ValueError("partition inventory contains invalid partition names")
@@ -155,7 +158,7 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     sizes, variables = module.parse_fastboot(fastboot_path)
-    logical, block_devices = module.parse_lpdump(lpdump_path)
+    logical, block_devices, block_device_sizes = module.parse_lpdump(lpdump_path)
     direct = set(sizes) | block_devices
     if direct != set(inventory.get("direct_partitions", [])):
         errors.append("direct partition list does not match raw fastboot/lpdump evidence")
@@ -163,6 +166,8 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
         errors.append("logical partition list does not match raw lpdump evidence")
     if block_devices != set(inventory.get("super_block_devices", [])):
         errors.append("super block-device list does not match raw lpdump evidence")
+    if block_device_sizes != inventory.get("super_block_device_sizes_bytes"):
+        errors.append("super block-device sizes do not match raw lpdump evidence")
     if sizes != inventory.get("partition_sizes_bytes"):
         errors.append("partition sizes do not match raw fastboot getvar evidence")
     if variables.get("product") != inventory.get("fastboot_product"):
@@ -258,6 +263,19 @@ def main():
                     blockers += 1
                 else:
                     print(f"[PARTITION-SIZE MATCH] {partition}: {actual} bytes")
+            super_size = inventory_data.get("super_block_device_sizes_bytes", {}).get("super")
+            try:
+                expected_super_size = int(board_sizes.get("BOARD_SUPER_PARTITION_SIZE", ""), 0)
+            except ValueError:
+                expected_super_size = None
+            if expected_super_size is None:
+                print("[BLOCKER] BoardConfig.mk has no valid BOARD_SUPER_PARTITION_SIZE")
+                blockers += 1
+            elif super_size != expected_super_size:
+                print(f"[BLOCKER] super size mismatch: device={super_size}, BoardConfig={expected_super_size}")
+                blockers += 1
+            else:
+                print(f"[PARTITION-SIZE MATCH] super: {super_size} bytes")
 
     if args.release and inventory_data is not None:
         evidence_errors = verify_source_evidence(
