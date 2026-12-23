@@ -14,6 +14,8 @@ WRITE_RE = re.compile(
 )
 BY_NAME_RE = re.compile(r"/dev/block/by-name/([A-Za-z0-9_]+)")
 AVB_RE = re.compile(r"\bavb(?:=([A-Za-z0-9_]+))?\b")
+APPEND_EXTRA_LITERAL_RE = re.compile(r"""AppendExtra\s*\(\s*(['"])(.*?)\1""", re.DOTALL)
+EXPECTED_WRITE_TEMPLATE = 'package_extract_file("%s", "%s");'
 EXPECTED_OTA_IMAGES = {
     "dtbo.img": "dtbo",
     "vbmeta.img": "vbmeta",
