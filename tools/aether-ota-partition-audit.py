@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""Audit hard-coded recovery/OTA image writes against source and device evidence.
-
-This is a static guardrail. An fstab reference is not proof that a partition
-exists on a particular handset; --release requires a separately captured
-partition inventory for the exact device.
-"""
+"""Audit hard-coded recovery/OTA image writes against source and device evidence."""
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -16,10 +12,50 @@ WRITE_RE = re.compile(
 BY_NAME_RE = re.compile(r"/dev/block/by-name/([A-Za-z0-9_]+)")
 AVB_RE = re.compile(r"\bavb(?:=([A-Za-z0-9_]+))?\b")
 
-
 def read_inventory(path):
+    raw_text = Path(path).read_text(encoding="utf-8")
+    if raw_text.lstrip().startswith("{"):
+        try:
+            data = json.loads(raw_text)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"partition inventory JSON is invalid: {error}") from error
+        if not isinstance(data, dict) or data.get("schema_version") != 1:
+            raise ValueError("partition inventory JSON schema_version must be 1")
+        if data.get("device_codename") != "denniz":
+            raise ValueError("partition inventory is not identified as Nord 2 denniz")
+        if data.get("fastboot_product") != "oplus6893":
+            raise ValueError("partition inventory fastboot product must be oplus6893")
+        if str(data.get("bootloader_unlocked", "")).lower() not in {"yes", "true", "1"}:
+            raise ValueError("partition inventory must confirm bootloader_unlocked=yes")
+        if str(data.get("bootloader_secure", "")).lower() not in {"yes", "true", "1"}:
+            raise ValueError("partition inventory must confirm bootloader_secure=yes")
+        if data.get("release_ready") is not True:
+            raise ValueError("partition inventory release_ready must be true")
+        direct = data.get("direct_partitions")
+        logical = data.get("logical_partitions")
+        if not isinstance(direct, list) or not isinstance(logical, list):
+            raise ValueError("partition inventory must contain direct_partitions and logical_partitions arrays")
+        names = set(direct) | set(logical)
+        required_direct = {
+            "boot", "recovery", "dtbo", "vbmeta", "vbmeta_system",
+            "vbmeta_vendor", "super", "userdata", "metadata", "misc",
+        }
+        required_logical = {"system", "system_ext", "vendor", "product", "odm"}
+        if not required_direct.issubset(set(direct)):
+            raise ValueError("partition inventory is missing required direct partitions")
+        if not required_logical.issubset(set(logical)):
+            raise ValueError("partition inventory is missing required logical partitions")
+        evidence = data.get("evidence_sha256", {})
+        if not isinstance(evidence, dict) or any(
+            not isinstance(evidence.get(key), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", evidence[key])
+            for key in ("fastboot_getvar_all", "lpdump")
+        ):
+            raise ValueError("partition inventory evidence_sha256 must contain valid fastboot and lpdump digests")
+        return names, "json"
+
     names = set()
-    for raw in Path(path).read_text(encoding="utf-8").splitlines():
+    for raw in raw_text.splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
@@ -31,8 +67,7 @@ def read_inventory(path):
         token = token.removeprefix("/dev/block/by-name/")
         if token and re.fullmatch(r"[A-Za-z0-9_]+", token):
             names.add(token)
-    return names
-
+    return names, "text"
 
 def main():
     parser = argparse.ArgumentParser()
@@ -51,12 +86,26 @@ def main():
 
     declared = set(BY_NAME_RE.findall(fstab))
     avb_refs = {value for value in AVB_RE.findall(fstab) if value}
-    inventory = read_inventory(args.partition_inventory) if args.partition_inventory else None
+    inventory = None
+    inventory_format = None
+    inventory_error = None
+    if args.partition_inventory:
+        try:
+            inventory, inventory_format = read_inventory(args.partition_inventory)
+        except (OSError, ValueError) as error:
+            inventory_error = str(error)
+
     blockers = 0
     print("AETHER recovery/OTA partition audit")
     print(f"  OTA image writes: {len(writes)}")
     print(f"  fstab by-name declarations: {', '.join(sorted(declared)) or '<none>'}")
     print(f"  fstab AVB chain references: {', '.join(sorted(avb_refs)) or '<none>'}")
+    if inventory_error:
+        print(f"[BLOCKER] {inventory_error}")
+        blockers += 1
+    if args.release and inventory_format != "json":
+        print("[BLOCKER] release mode requires a verified JSON inventory from a fastboot/lpdump capture")
+        blockers += 1
 
     for image, destination in writes:
         match = BY_NAME_RE.search(destination)
@@ -69,7 +118,7 @@ def main():
             "AVB chain reference only" if partition in avb_refs else "no fstab reference"
         )
         if inventory is None:
-            print(f"[UNVERIFIED] {image} -> {partition}: {fstab_state}; no device partition inventory supplied")
+            print(f"[UNVERIFIED] {image} -> {partition}: {fstab_state}; no verified device partition inventory supplied")
             blockers += 1
         elif partition not in inventory:
             print(f"[BLOCKER] {image} -> {partition}: absent from supplied device partition inventory")
@@ -92,7 +141,6 @@ def main():
         return 0
     print("All OTA image destinations match the supplied device partition inventory.")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
