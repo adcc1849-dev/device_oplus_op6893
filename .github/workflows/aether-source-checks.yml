@@ -998,6 +998,7 @@ jobs:
                            "ApplicationInfo.CATEGORY_PRODUCTIVITY",
                            "renderCategories", "selected_category",
                            "params.columnSpec = GridLayout.spec(0, gridColumns)",
+                           "new LinearLayout.LayoutParams(-2, dp(48))",
                            "chip.setContentDescription",
                            "applyHomePreferences",
                            'getBoolean("show_app_labels"',
