@@ -5,6 +5,7 @@ Status: architecture defined; transport/API integration not yet verified.
 ## Runtime placement
 
 - Hermes remains hosted on the user's CMF Phone 1. The Nord 2 is an AETHER client, not a Hermes host.
+- The CMF-hosted Hermes instance remains the authority for local agent memory and conversation state; the Nord 2 client keeps only a minimal, encrypted, user-deletable transient cache.
 - AETHER must continue to boot and provide normal Android functions when the CMF phone, Hermes process, Wi-Fi or upstream model provider is unavailable.
 - Do not embed Hermes runtime, model weights, API credentials or a second server in the Nord 2 system image.
 
