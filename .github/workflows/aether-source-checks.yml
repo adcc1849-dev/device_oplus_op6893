@@ -171,6 +171,10 @@ jobs:
           print("ZRAM writeback remains disabled unless kernel support is explicitly added.")
           PY
 
+      - name: Audit world-writable MT6893 init interfaces
+        run: |
+          python3 device/oplus/op6893/tools/aether-dac-audit.py device/oplus/op6893/rootdir/etc/init.mt6893.rc
+
       - name: Verify AETHER product registration
         run: |
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
