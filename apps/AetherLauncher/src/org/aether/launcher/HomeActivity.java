@@ -11,6 +11,7 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -26,6 +27,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.EditText;
 import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -51,6 +53,8 @@ public final class HomeActivity extends Activity {
     private LinearLayout root;
     private GridLayout grid;
     private LinearLayout dock;
+    private LinearLayout categoryBar;
+    private int selectedCategory = -2;
     private EditText search;
     private TextView layoutButton;
     private TextClock clock;
@@ -199,6 +203,17 @@ public final class HomeActivity extends Activity {
         searchParams.topMargin = dp(22);
         root.addView(search, searchParams);
 
+        HorizontalScrollView categoryScroll = new HorizontalScrollView(this);
+        categoryScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams categoryScrollParams =
+                new LinearLayout.LayoutParams(-1, dp(44));
+        categoryScrollParams.topMargin = dp(8);
+        root.addView(categoryScroll, categoryScrollParams);
+        categoryBar = new LinearLayout(this);
+        categoryBar.setOrientation(LinearLayout.HORIZONTAL);
+        categoryBar.setGravity(Gravity.CENTER_VERTICAL);
+        categoryScroll.addView(categoryBar, new HorizontalScrollView.LayoutParams(-2, -1));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setClipToPadding(false);
         LinearLayout.LayoutParams scrollParams =
@@ -315,7 +330,8 @@ public final class HomeActivity extends Activity {
                     label == null ? info.activityInfo.name : label.toString(),
                     info.activityInfo.packageName,
                     info.activityInfo.name,
-                    info.loadIcon(pm)));
+                    info.loadIcon(pm),
+                    info.activityInfo.applicationInfo.category));
         }
         Collections.sort(apps, Comparator.comparing(
                 entry -> entry.label.toLowerCase(Locale.ROOT)));
@@ -328,10 +344,12 @@ public final class HomeActivity extends Activity {
         int count = 0;
         for (AppEntry app : apps) {
             if (!app.label.toLowerCase(Locale.ROOT).contains(needle)) continue;
+            if (selectedCategory != -2 && app.category != selectedCategory) continue;
             grid.addView(createAppTile(app));
             count++;
         }
         renderDock();
+        renderCategories();
         if (count == 0) {
             TextView empty = text(getString(R.string.empty_apps), 14, MUTED, false);
             empty.setGravity(Gravity.CENTER);
@@ -340,6 +358,63 @@ public final class HomeActivity extends Activity {
             params.height = dp(100);
             grid.addView(empty, params);
         }
+    }
+
+    private void renderCategories() {
+        if (categoryBar == null) return;
+        categoryBar.removeAllViews();
+        addCategoryChip("All", -2);
+        int[] known = {
+                ApplicationInfo.CATEGORY_SOCIAL,
+                ApplicationInfo.CATEGORY_PRODUCTIVITY,
+                ApplicationInfo.CATEGORY_AUDIO,
+                ApplicationInfo.CATEGORY_VIDEO,
+                ApplicationInfo.CATEGORY_IMAGE,
+                ApplicationInfo.CATEGORY_GAME,
+                ApplicationInfo.CATEGORY_MAPS,
+                ApplicationInfo.CATEGORY_NEWS
+        };
+        Set<Integer> present = new HashSet<>();
+        for (AppEntry app : apps) present.add(app.category);
+        for (int category : known) {
+            if (present.contains(category)) addCategoryChip(categoryName(category), category);
+        }
+    }
+
+    private String categoryName(int category) {
+        switch (category) {
+            case ApplicationInfo.CATEGORY_SOCIAL: return "Social";
+            case ApplicationInfo.CATEGORY_PRODUCTIVITY: return "Productivity";
+            case ApplicationInfo.CATEGORY_AUDIO: return "Audio";
+            case ApplicationInfo.CATEGORY_VIDEO: return "Video";
+            case ApplicationInfo.CATEGORY_IMAGE: return "Photos";
+            case ApplicationInfo.CATEGORY_GAME: return "Games";
+            case ApplicationInfo.CATEGORY_MAPS: return "Maps";
+            case ApplicationInfo.CATEGORY_NEWS: return "News";
+            default: return "Other";
+        }
+    }
+
+    private void addCategoryChip(String label, int category) {
+        boolean selected = selectedCategory == category;
+        TextView chip = text(label, 12, selected ? Color.WHITE : MUTED, true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(14), dp(7), dp(14), dp(7));
+        chip.setFocusable(true);
+        android.graphics.drawable.GradientDrawable background =
+                new android.graphics.drawable.GradientDrawable();
+        background.setColor(selected ? ACCENT : Color.argb(205, 255, 255, 255));
+        background.setCornerRadius(dp(18));
+        if (!selected) background.setStroke(dp(1), Color.rgb(229, 231, 240));
+        chip.setBackground(background);
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(-2, dp(34));
+        params.rightMargin = dp(7);
+        categoryBar.addView(chip, params);
+        chip.setOnClickListener(view -> {
+            selectedCategory = category;
+            renderApps(search == null ? "" : search.getText().toString());
+        });
     }
 
     private View createAppTile(AppEntry app) {
