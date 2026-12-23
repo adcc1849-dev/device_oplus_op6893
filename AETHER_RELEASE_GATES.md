@@ -20,6 +20,7 @@ The inherited device configuration currently uses the AOSP test RSA key for reco
 Before release:
 - Generate AETHER release keys in a trusted environment.
 - Define and validate the top-level `BOARD_AVB_KEY_PATH` and `BOARD_AVB_ALGORITHM`; do not rely on the platform's implicit test-key fallback.
+- Require an explicit supported signing algorithm for every configured top-level, recovery, `vbmeta_system`, and `vbmeta_vendor` AVB key; a key path without a matching algorithm is not accepted by the static release audit.
 - Define separate, intentional keys/algorithms for recovery, `vbmeta_system`, and `vbmeta_vendor` as required by the device's actual AVB chain. Confirm which keys are trusted by the bootloader and which are delegated through chained vbmeta descriptors.
 - Keep all private keys outside this repository and outside public CI artifacts.
 - Audit the complete AVB chain, chained vbmeta images, rollback-index locations, recovery signing, and bootloader expectations.
