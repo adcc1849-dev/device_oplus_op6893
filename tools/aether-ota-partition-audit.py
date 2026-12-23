@@ -15,6 +15,7 @@ WRITE_RE = re.compile(
 BY_NAME_RE = re.compile(r"/dev/block/by-name/([A-Za-z0-9_]+)")
 AVB_RE = re.compile(r"\bavb(?:=([A-Za-z0-9_]+))?\b")
 APPEND_EXTRA_LITERAL_RE = re.compile(r"""AppendExtra\s*\(\s*(['"])(.*?)\1""", re.DOTALL)
+APPEND_EXTRA_CALL_RE = re.compile(r"\bAppendExtra\s*\(")
 EXPECTED_WRITE_TEMPLATE = 'package_extract_file("%s", "%s");'
 EXPECTED_OTA_IMAGES = {
     "dtbo.img": "dtbo",
@@ -220,7 +221,18 @@ def main():
         return 2
 
     unmodeled_writes = []
-    for match in APPEND_EXTRA_LITERAL_RE.finditer(source):
+    append_extra_calls = len(APPEND_EXTRA_CALL_RE.findall(source))
+    append_extra_literals = list(APPEND_EXTRA_LITERAL_RE.finditer(source))
+    expected_templates = sum(
+        match.group(2).strip() == EXPECTED_WRITE_TEMPLATE
+        for match in append_extra_literals
+    )
+    if append_extra_calls != 2 or expected_templates != 1:
+        unmodeled_writes.append(
+            f"AppendExtra call topology changed (calls={append_extra_calls}, "
+            f"reviewed AddImage templates={expected_templates})"
+        )
+    for match in append_extra_literals:
         payload = match.group(2).strip()
         if any(token in payload for token in (
                 "package_extract_file", "block_image_update", "write_raw_image",
