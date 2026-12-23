@@ -43,6 +43,7 @@ require_file "$DEVICE_DIR/tools/aether-avb-key-custody.py"
 require_file "$DEVICE_DIR/tools/aether-camera-provenance-audit.py"
 require_file "$DEVICE_DIR/tools/aether-dac-audit.py"
 require_file "$DEVICE_DIR/tools/aether-ota-partition-audit.py"
+require_file "$DEVICE_DIR/tools/aether-kernel-firmware-audit.py"
 require_file "$DEVICE_DIR/proprietary-files.txt"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
@@ -161,6 +162,20 @@ else
 fi
 require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
+
+if command -v python3 >/dev/null 2>&1; then
+    if python3 "$DEVICE_DIR/tools/aether-kernel-firmware-audit.py" \
+        --defconfig "$TOP/kernel/oplus/mt6893/arch/arm64/configs/mt6893_defconfig" \
+        --kernel-makefile "$TOP/kernel/oplus/mt6893/Makefile" \
+        --board-config "$DEVICE_DIR/BoardConfig.mk"; then
+        warn "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required"
+    else
+        fail "Kernel/firmware audit could not parse the available source evidence"
+    fi
+else
+    warn "python3 unavailable; kernel/firmware audit skipped"
+fi
+
 if command -v python3 >/dev/null 2>&1; then
     camera_init="$TOP/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
     if [ -f "$camera_init" ]; then
