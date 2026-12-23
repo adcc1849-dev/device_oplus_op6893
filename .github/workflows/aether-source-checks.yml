@@ -1015,6 +1015,8 @@ jobs:
                            "setDecorFitsSystemWindows(false)", "WindowInsets.Type.systemBars()",
                            "WindowInsets.Type.displayCutout()", "setNavigationBarContrastEnforced(false)", "WindowInsetsController",
                            "setSystemBarsAppearance", "TextClock", "showPinOptions", "renderDock", "dock_apps",
+                           "EditorInfo.IME_ACTION_SEARCH", "setOnEditorActionListener",
+                           "hideSoftInputFromWindow", "Search installed apps",
                            "Long-press an app to add it to your dock"):
               assert required in source, "Launcher source missing " + required
           assert source.count("private void renderDock()") == 1
