@@ -635,6 +635,13 @@ jobs:
           assert "android.intent.category.LAUNCHER" in query_categories
           ET.parse("apps/AetherLauncher/res/values/strings.xml")
           ET.parse("apps/AetherLauncher/res/values/styles.xml")
+          ET.parse("apps/AetherLauncher/res/values/colors.xml")
+          ET.parse("apps/AetherLauncher/res/drawable/ic_aether_launcher_foreground.xml")
+          icon = ET.parse("apps/AetherLauncher/res/mipmap-anydpi-v26/ic_launcher.xml").getroot()
+          assert icon.tag == "adaptive-icon"
+          app = manifest.find("application")
+          assert app.get("{%s}icon" % ns["a"]) == "@mipmap/ic_launcher"
+          assert app.get("{%s}roundIcon" % ns["a"]) == "@mipmap/ic_launcher"
           source = Path("apps/AetherLauncher/src/org/aether/launcher/HomeActivity.java").read_text()
           for required in ("queryIntentActivities", "ACTION_MAIN", "CATEGORY_LAUNCHER",
                            "startActivity(intent)", "onResume", "TextWatcher",
