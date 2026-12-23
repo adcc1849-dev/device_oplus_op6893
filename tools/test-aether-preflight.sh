@@ -39,6 +39,21 @@ grep -Fq "OTA releasetools writes boot-chain images unconditionally" <<< "$OUTPU
 grep -Fq "Vendor SPL is pinned to 2025-07-05" <<< "$OUTPUT"
 grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
+
+# The platform overlay must not disable SQLite durability guarantees.
+python3 - "$TEST_DEVICE_DIR/rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+values = {item.get("name"): (item.text or "").strip() for item in root}
+expected = {
+    "db_default_journal_mode": "DELETE",
+    "db_default_sync_mode": "FULL",
+    "db_wal_sync_mode": "NORMAL",
+}
+for name, value in expected.items():
+    assert values.get(name) == value, f"{name}: expected {value}, got {values.get(name)}"
+PY
 grep -Fq "Platform su integration is explicitly disabled" <<< "$OUTPUT"
 
 # AETHER must fail closed if the platform su integration is enabled.
