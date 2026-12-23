@@ -381,6 +381,23 @@ public final class HomeActivity extends Activity {
         }
         Collections.sort(apps, Comparator.comparing(
                 entry -> entry.label.toLowerCase(Locale.ROOT)));
+        List<String> savedOrder = getGridPackages();
+        if (!savedOrder.isEmpty()) {
+            java.util.Map<String, Integer> positions = new java.util.HashMap<>();
+            for (int index = 0; index < savedOrder.size(); index++) {
+                positions.put(savedOrder.get(index), index);
+            }
+            Collections.sort(apps, (left, right) -> {
+                int leftPosition = positions.containsKey(left.packageName)
+                        ? positions.get(left.packageName) : Integer.MAX_VALUE;
+                int rightPosition = positions.containsKey(right.packageName)
+                        ? positions.get(right.packageName) : Integer.MAX_VALUE;
+                if (leftPosition != rightPosition) {
+                    return Integer.compare(leftPosition, rightPosition);
+                }
+                return left.label.compareToIgnoreCase(right.label);
+            });
+        }
     }
 
     private void renderApps(String filter) {
@@ -525,6 +542,37 @@ public final class HomeActivity extends Activity {
         return ordered;
     }
 
+    private List<String> getGridPackages() {
+        String stored = getSharedPreferences("aether_home", MODE_PRIVATE)
+                .getString("app_grid_order", "");
+        List<String> ordered = new ArrayList<>();
+        if (!stored.isEmpty()) {
+            for (String packageName : stored.split("\\|")) {
+                if (!packageName.isEmpty() && !ordered.contains(packageName)) {
+                    ordered.add(packageName);
+                }
+            }
+        }
+        return ordered;
+    }
+
+    private void moveAppInGrid(AppEntry app, int direction) {
+        List<String> order = new ArrayList<>();
+        for (AppEntry entry : apps) order.add(entry.packageName);
+        int index = order.indexOf(app.packageName);
+        int target = index + direction;
+        if (index < 0 || target < 0 || target >= order.size()) {
+            Toast.makeText(this, "App is already at the edge of the grid",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Collections.swap(order, index, target);
+        getSharedPreferences("aether_home", MODE_PRIVATE).edit()
+                .putString("app_grid_order", String.join("|", order)).apply();
+        loadApps();
+        renderApps(search == null ? "" : search.getText().toString());
+    }
+
     private void saveDockPackages(List<String> packages) {
         getSharedPreferences("aether_home", MODE_PRIVATE).edit()
                 .putString("dock_apps_order", String.join("|", packages))
@@ -537,13 +585,25 @@ public final class HomeActivity extends Activity {
         int currentIndex = pinned.indexOf(app.packageName);
         boolean isPinned = currentIndex >= 0;
         String[] options = isPinned
-                ? new String[]{"Remove from dock", "Move left", "Move right", "App info"}
-                : new String[]{"Add to dock", "App info"};
+                ? new String[]{"Remove from dock", "Move left in dock", "Move right in dock",
+                        "Move earlier in apps", "Move later in apps", "App info"}
+                : new String[]{"Add to dock", "Move earlier in apps", "Move later in apps", "App info"};
         new AlertDialog.Builder(this)
                 .setTitle(app.label)
                 .setItems(options, (dialog, which) -> {
-                    if ((!isPinned && which == 1) || (isPinned && which == 3)) {
+                    int infoIndex = isPinned ? 5 : 3;
+                    int moveEarlierIndex = isPinned ? 3 : 1;
+                    int moveLaterIndex = isPinned ? 4 : 2;
+                    if (which == infoIndex) {
                         openAppInfo(app);
+                        return;
+                    }
+                    if (which == moveEarlierIndex) {
+                        moveAppInGrid(app, -1);
+                        return;
+                    }
+                    if (which == moveLaterIndex) {
+                        moveAppInGrid(app, 1);
                         return;
                     }
                     if (!isPinned) {
