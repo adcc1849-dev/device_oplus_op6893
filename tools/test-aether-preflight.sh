@@ -57,7 +57,7 @@ PY
 OUTPUT="$(TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh")"
 printf '%s\n' "$OUTPUT"
 
-grep -Fq "Camera blob provenance was inspected; unmapped project IDs remain release blockers" <<< "$OUTPUT"
+grep -Fq "Camera sensor/tuning provenance audit completed; on-device compatibility remains a release evidence gate" <<< "$OUTPUT"
 grep -Fq "Active camera sensors: gc02m1b, imx355, imx615, imx766" <<< "$OUTPUT"
 grep -Fq "Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries" <<< "$OUTPUT"
 grep -Fq "AVB flags 3 disable verification and hashtree" <<< "$OUTPUT"
