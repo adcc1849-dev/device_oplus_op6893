@@ -883,6 +883,19 @@ jobs:
             echo "OTA audit unexpectedly accepted a mismatched dtbo image destination" >&2
             exit 1
           fi
+          python3 - "$temp/unmodeled_write_releasetools.py" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path("releasetools.py").read_text(encoding="utf-8")
+          source += '\\n\\ndef UnexpectedWrite(info):\\n  info.script.AppendExtra(\'package_extract_file("boot.img", "/dev/block/by-name/boot");\')\\n'
+          Path(sys.argv[1]).write_text(source, encoding="utf-8")
+          PY
+          if python3 tools/aether-ota-partition-audit.py "$temp/unmodeled_write_releasetools.py" rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
+            echo "OTA audit unexpectedly accepted an unmodeled direct partition write" >&2
+            exit 1
+          fi
           sed 's/AB_OTA_UPDATER := false/AB_OTA_UPDATER := true/' device.mk > "$temp/ab_device_config.mk"
           if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
             --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk \
