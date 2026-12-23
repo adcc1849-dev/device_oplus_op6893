@@ -43,8 +43,6 @@ def read_inventory(path):
             raise ValueError("partition inventory must confirm bootloader_secure=yes")
         if str(data.get("fastboot_is_userspace", "")).lower() not in {"no", "false", "0"}:
             raise ValueError("partition inventory must come from bootloader fastboot, not fastbootd")
-        if str(data.get("fastboot_is_userspace", "")).lower() not in {"no", "false", "0"}:
-            raise ValueError("partition inventory must come from bootloader fastboot (is-userspace=no), not fastbootd")
         if data.get("release_ready") is not True:
             raise ValueError("partition inventory release_ready must be true")
         direct = data.get("direct_partitions")
@@ -73,19 +71,12 @@ def read_inventory(path):
             raise ValueError("partition inventory is missing required direct partitions")
         if not required_logical.issubset(set(logical)):
             raise ValueError("partition inventory is missing required logical partitions")
-        sizes = data.get("partition_sizes_bytes")
-        if not isinstance(sizes, dict):
-            raise ValueError("partition inventory partition_sizes_bytes must be an object")
         super_sizes = data.get("super_block_device_sizes_bytes")
         if not isinstance(super_sizes, dict):
             raise ValueError("partition inventory super_block_device_sizes_bytes must be an object")
         super_size = super_sizes.get("super")
         if not isinstance(super_size, int) or isinstance(super_size, bool) or super_size <= 0:
             raise ValueError("partition inventory is missing a positive byte size for the super block device")
-        for name in ("dtbo", "vbmeta", "vbmeta_system", "vbmeta_vendor"):
-            size = sizes.get(name)
-            if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
-                raise ValueError(f"partition inventory is missing a positive byte size for {name}")
         partition_sizes = data.get("partition_sizes_bytes")
         if not isinstance(partition_sizes, dict):
             raise ValueError("partition inventory must include partition_sizes_bytes")
