@@ -599,6 +599,22 @@ jobs:
             --selinux-policy-manifest "$temp/evidence/selinux-policy.txt" \
             --vintf-report "$temp/evidence/vintf-report.json" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release
+          cp "$temp/evidence/cve-inventory.json" "$temp/evidence/tampered-cve.json"
+          echo '{"tampered":true}' >> "$temp/evidence/tampered-cve.json"
+          if python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-config "$temp/build/.config" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --cve-inventory "$temp/evidence/tampered-cve.json" \
+            --vendor-module-manifest "$temp/evidence/vendor-modules.csv" \
+            --firmware-manifest "$temp/evidence/firmware.json" \
+            --selinux-policy-manifest "$temp/evidence/selinux-policy.txt" \
+            --vintf-report "$temp/evidence/vintf-report.json" \
+            --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
+            echo "Kernel audit unexpectedly accepted a CVE inventory with a mismatched hash" >&2
+            exit 1
+          fi
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
             --kernel-makefile "$temp/kernel/Makefile" \
