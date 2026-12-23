@@ -329,6 +329,28 @@ jobs:
             exit 1
           fi
           chmod 600 "$temp_keys/top.pem"
+          chmod 700 "$temp_keys/top.pem"
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"; then
+            echo "AVB key custody checker unexpectedly accepted an executable private-key file" >&2
+            exit 1
+          fi
+          chmod 600 "$temp_keys/top.pem"
+          chmod 777 "$temp_keys"
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"; then
+            echo "AVB key custody checker unexpectedly accepted a world-writable key directory" >&2
+            exit 1
+          fi
+          chmod 700 "$temp_keys"
+          duplicate_args=(
+            --key "top=$temp_keys/top.pem"
+            --key "recovery=$temp_keys/recovery.pem"
+            --key "vbmeta_system=$temp_keys/vbmeta_system.pem"
+            --key "vbmeta_vendor=$temp_keys/recovery.pem"
+          )
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${duplicate_args[@]}"; then
+            echo "AVB key custody checker unexpectedly accepted key reuse across roles" >&2
+            exit 1
+          fi
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$inside_key" 2>/dev/null
           chmod 600 "$inside_key"
           bad_args=(
