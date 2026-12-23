@@ -39,6 +39,16 @@ grep -Fq "OTA releasetools writes boot-chain images unconditionally" <<< "$OUTPU
 grep -Fq "Vendor SPL is pinned to 2025-07-05" <<< "$OUTPUT"
 grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
+grep -Fq "Platform su integration is explicitly disabled" <<< "$OUTPUT"
+
+# AETHER must fail closed if the platform su integration is enabled.
+cp "$TEST_DEVICE_DIR/aether_op6893.mk" "$TMP_ROOT/aether.mk.su"
+sed -i 's/WITH_SU := false/WITH_SU := true/' "$TEST_DEVICE_DIR/aether_op6893.mk"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted WITH_SU := true" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/aether.mk.su" "$TEST_DEVICE_DIR/aether_op6893.mk"
 
 # Persistent ADB/root/debuggable settings must fail the security preflight.
 cp "$TEST_DEVICE_DIR/configs/props/system.prop" "$TMP_ROOT/system.prop.secure"
