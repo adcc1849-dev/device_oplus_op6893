@@ -91,11 +91,16 @@ for entry in dependencies:
         print(f"Duplicate dependency target_path: {target}")
         raise SystemExit(1)
     seen.add(target)
-    remote = entry.get("remote")
-    if remote is not None and not isinstance(remote, str):
-        print(f"Invalid remote value for {target}: {remote!r}")
+    if "remote" in entry and (
+            not isinstance(entry["remote"], str) or not entry["remote"].strip()):
+        print(f"Invalid remote value for {target}: {entry.get('remote')!r}")
         raise SystemExit(1)
     dependency_path = os.path.join(top, target)
+    resolved_top = os.path.realpath(top)
+    resolved_dependency = os.path.realpath(dependency_path)
+    if os.path.commonpath((resolved_top, resolved_dependency)) != resolved_top:
+        print(f"Dependency target resolves outside the source tree: {target}")
+        raise SystemExit(1)
     if not os.path.isdir(dependency_path):
         print(f"Dependency target is not synced: {target}")
         raise SystemExit(1)
