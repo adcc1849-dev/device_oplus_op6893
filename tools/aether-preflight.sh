@@ -278,6 +278,14 @@ else
     pass "No explicit permissive SELinux boot argument or init command found"
 fi
 
+if [ "${AETHER_AVB_RELEASE:-0}" = "1" ]; then
+    if python3 "$DEVICE_DIR/tools/aether-avb-audit.py" "$DEVICE_DIR/BoardConfig.mk" --release; then
+        pass "AVB configuration passed release static audit"
+    else
+        fail "AVB configuration contains unresolved release blockers"
+    fi
+fi
+
 if command -v python3 >/dev/null 2>&1; then
     key_vars=(AETHER_AVB_KEY_TOP AETHER_AVB_KEY_RECOVERY AETHER_AVB_KEY_VBMETA_SYSTEM AETHER_AVB_KEY_VBMETA_VENDOR)
     any_key=0
@@ -299,7 +307,7 @@ if command -v python3 >/dev/null 2>&1; then
                 --key "vbmeta_system=${AETHER_AVB_KEY_VBMETA_SYSTEM}"
                 --key "vbmeta_vendor=${AETHER_AVB_KEY_VBMETA_VENDOR}"
             )
-            if python3 "$DEVICE_DIR/tools/aether-avb-key-custody.py" --source-root "$TOP" "${key_args[@]}"; then
+            if python3 "$DEVICE_DIR/tools/aether-avb-key-custody.py" --source-root "$TOP" --board-config "$DEVICE_DIR/BoardConfig.mk" "${key_args[@]}"; then
                 pass "All AVB release keys passed custody and integrity checks"
             else
                 fail "AVB release key custody/integrity validation failed"
