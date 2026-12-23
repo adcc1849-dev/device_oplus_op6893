@@ -195,7 +195,7 @@ if command -v python3 >/dev/null 2>&1; then
         else
             kernel_args+=(--kernel-config "$AETHER_KERNEL_CONFIG")
         fi
-        kernel_revision="$(awk -F ':=' '/^[[:space:]]*AETHER_KERNEL_SOURCE_REVISION[[:space:]]*:=/ {gsub(/[[:space:]]/, "", $2); print $2; exit}' "$TOP/BoardConfig.mk")"
+        kernel_revision="$(awk -F ':=' '/^[[:space:]]*AETHER_KERNEL_SOURCE_REVISION[[:space:]]*:=/ {gsub(/[[:space:]]/, "", $2); print $2; exit}' "$DEVICE_DIR/BoardConfig.mk")"
         if [ -z "$kernel_revision" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_KERNEL_SOURCE_REVISION in BoardConfig.mk"
             kernel_inputs_ready=0
