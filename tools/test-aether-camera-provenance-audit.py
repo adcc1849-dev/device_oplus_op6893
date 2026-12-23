@@ -74,7 +74,7 @@ def main():
                              mode_library_project_ids={"imx766": ["20615"]},
                              cross_project_compatibility_confirmed=True,
                              compatibility_reference="http://invalid.example")
-        cross_report = dict(shared, reviewed_on=today,
+        cross_report = dict(shared, schema_version=1, reviewed_on=today,
                              cross_project_compatibility_confirmed=True,
                              compatibility_reference="http://invalid.example")
         runtime.write_text(json.dumps(cross_report), encoding="utf-8")
