@@ -189,6 +189,18 @@ jobs:
           ! grep -R -n -E 'gmscore_app|hotwordenrollment\.(okgoogle|xgoogle)|com\.android\.hotwordenrollment\.common\.util' sepolicy configs/permissions
           grep -Fq 'ro.aether.version=27.3.1' aether_op6893.mk
           grep -Fq 'ro.aether.codename=denniz' aether_op6893.mk
+          python3 - <<'PY'
+          from pathlib import Path
+          device = Path("device.mk").read_text()
+          start = device.index("# Overlays")
+          end = device.index("# Keep the shared Realme X7 Max overlay", start)
+          nord_overlay_block = device[start:end]
+          assert "FrameworkResOverlayCupida" not in nord_overlay_block
+          assert "FrameworkResOverlayDenniz" in nord_overlay_block
+          assert "ifneq ($(TARGET_PRODUCT),aether_op6893)" in device[end:]
+          assert "PRODUCT_PACKAGES += FrameworkResOverlayCupida" in device[end:]
+          print("AETHER selects the Nord 2 overlay; shared non-AETHER builds retain Cupida.")
+          PY
 
       - name: Verify AETHER safety guardrails
         run: |
