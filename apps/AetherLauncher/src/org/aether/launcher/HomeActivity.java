@@ -34,6 +34,8 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 
@@ -46,6 +48,7 @@ public final class HomeActivity extends Activity {
     private final List<AppEntry> apps = new ArrayList<>();
     private LinearLayout root;
     private GridLayout grid;
+    private LinearLayout dock;
     private EditText search;
     private TextView layoutButton;
     private int gridColumns = 4;
@@ -85,6 +88,7 @@ public final class HomeActivity extends Activity {
         super.onResume();
         loadApps();
         renderApps(search == null ? "" : search.getText().toString());
+        renderDock();
     }
 
     private int dp(float value) {
@@ -127,6 +131,14 @@ public final class HomeActivity extends Activity {
         TextView heading = text("Good day.", 30, INK, true);
         headingRow.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
 
+        TextClock clock = new TextClock(this);
+        clock.setFormat24Hour("HH:mm");
+        clock.setFormat12Hour("h:mm a");
+        clock.setTextSize(18);
+        clock.setTextColor(MUTED);
+        clock.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        headingRow.addView(clock, new LinearLayout.LayoutParams(-2, -2));
+
 
         TextView subtitle = text("Your space, at a glance.", 14, MUTED, false);
         LinearLayout.LayoutParams subParams =
@@ -163,6 +175,23 @@ public final class HomeActivity extends Activity {
                 new LinearLayout.LayoutParams(-1, 0, 1f);
         scrollParams.topMargin = dp(18);
         root.addView(scroll, scrollParams);
+
+        dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.HORIZONTAL);
+        dock.setGravity(Gravity.CENTER);
+        dock.setPadding(dp(10), dp(8), dp(10), dp(8));
+        android.graphics.drawable.GradientDrawable dockBackground =
+                new android.graphics.drawable.GradientDrawable();
+        dockBackground.setColor(Color.argb(235, 255, 255, 255));
+        dockBackground.setCornerRadius(dp(24));
+        dockBackground.setStroke(dp(1), Color.rgb(229, 231, 240));
+        dock.setBackground(dockBackground);
+        dock.setElevation(dp(4));
+        LinearLayout.LayoutParams dockParams =
+                new LinearLayout.LayoutParams(-1, dp(68));
+        dockParams.topMargin = dp(10);
+        dockParams.bottomMargin = dp(6);
+        root.addView(dock, dockParams);
 
         grid = new GridLayout(this);
         applyLayoutPreset();
@@ -270,6 +299,10 @@ public final class HomeActivity extends Activity {
         tile.setPadding(dp(3), dp(10), dp(3), dp(10));
         tile.setContentDescription(app.label);
         tile.setOnClickListener(view -> launch(app));
+        tile.setOnLongClickListener(view -> {
+            showPinOptions(app);
+            return true;
+        });
 
         ImageView icon = new ImageView(this);
         icon.setImageDrawable(app.icon);
@@ -292,6 +325,58 @@ public final class HomeActivity extends Activity {
         params.height = dp(tileHeightDp);
         tile.setLayoutParams(params);
         return tile;
+    }
+
+    private void showPinOptions(AppEntry app) {
+        Set<String> pinned = new HashSet<>(getSharedPreferences("aether_home", MODE_PRIVATE)
+                .getStringSet("dock_apps", Collections.emptySet()));
+        boolean isPinned = pinned.contains(app.packageName);
+        String action = isPinned ? "Remove from dock" : "Add to dock";
+        new AlertDialog.Builder(this)
+                .setTitle(app.label)
+                .setItems(new String[]{action}, (dialog, which) -> {
+                    if (isPinned) {
+                        pinned.remove(app.packageName);
+                    } else if (pinned.size() < 4) {
+                        pinned.add(app.packageName);
+                    } else {
+                        Toast.makeText(this, "The dock holds up to four apps", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    getSharedPreferences("aether_home", MODE_PRIVATE).edit()
+                            .putStringSet("dock_apps", pinned).apply();
+                    renderDock();
+                })
+                .show();
+    }
+
+    private void renderDock() {
+        if (dock == null) return;
+        dock.removeAllViews();
+        Set<String> pinned = getSharedPreferences("aether_home", MODE_PRIVATE)
+                .getStringSet("dock_apps", Collections.emptySet());
+        int count = 0;
+        for (String packageName : pinned) {
+            for (AppEntry app : apps) {
+                if (!packageName.equals(app.packageName)) continue;
+                ImageView icon = new ImageView(this);
+                icon.setImageDrawable(app.icon);
+                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                icon.setContentDescription(app.label);
+                icon.setOnClickListener(view -> launch(app));
+                LinearLayout.LayoutParams params =
+                        new LinearLayout.LayoutParams(0, dp(48), 1f);
+                params.gravity = Gravity.CENTER;
+                dock.addView(icon, params);
+                count++;
+                break;
+            }
+        }
+        if (count == 0) {
+            TextView hint = text("Long-press an app to add it to your dock", 12, MUTED, false);
+            hint.setGravity(Gravity.CENTER);
+            dock.addView(hint, new LinearLayout.LayoutParams(-1, -1));
+        }
     }
 
     private void launch(AppEntry app) {
