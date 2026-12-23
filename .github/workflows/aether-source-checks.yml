@@ -234,11 +234,24 @@ jobs:
       - name: Audit camera blob provenance
         run: |
           python3 -m py_compile tools/aether-camera-provenance-audit.py
-          python3 tools/aether-camera-provenance-audit.py proprietary-files.txt | tee camera-audit.txt
-          grep -Fq '20615 (' camera-audit.txt
-          grep -Fq 'must not be treated as the handset project ID' camera-audit.txt
-          if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --release; then
-            echo "Camera provenance release audit unexpectedly passed with unmapped project IDs" >&2
+          camera_config="$(mktemp)"
+          bad_camera_config="$(mktemp)"
+          trap 'rm -f "$camera_config" "$bad_camera_config"' EXIT
+          cat > "$camera_config" <<'EOF'
+          [ProjectInfo]
+              Project = 20827
+          sensorIdx[0] = 0x0766; IMX766; 0.91
+          sensorIdx[1] = 0xF615; IMX615; 0.91
+          sensorIdx[2] = 0xF355; IMX355; 0.91
+          sensorIdx[3] = 0xF2e0; GCO2M1B; 0.91
+          EOF
+          python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --camera-config "$camera_config" --release | tee camera-audit.txt
+          grep -Fq 'Device camera project: 20827' camera-audit.txt
+          grep -Fq 'Active camera sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
+          grep -Fq 'Every active camera sensor in CameraHWConfiguration has a matching ODM tuning blob' camera-audit.txt
+          sed 's/Project = 20827/Project = 20828/' "$camera_config" > "$bad_camera_config"
+          if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --camera-config "$bad_camera_config" --release; then
+            echo "Camera provenance audit unexpectedly accepted the wrong device project" >&2
             exit 1
           fi
 
