@@ -40,6 +40,15 @@ grep -Fq "Vendor SPL is pinned to 2025-07-05" <<< "$OUTPUT"
 grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
 
+# Malformed VINTF XML must fail preflight.
+cp "$TEST_DEVICE_DIR/configs/vintf/manifest.xml" "$TMP_ROOT/vintf-manifest.good"
+printf '%s\\n' '<manifest' > "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted malformed VINTF XML" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/vintf-manifest.good" "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
+
 if TARGET_PRODUCT=wrong_product bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
     echo "Preflight unexpectedly accepted an incorrect TARGET_PRODUCT" >&2
     exit 1
