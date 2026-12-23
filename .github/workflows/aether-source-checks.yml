@@ -364,6 +364,67 @@ jobs:
             exit 1
           fi
 
+      - name: Validate MT6893 kernel and firmware evidence audit
+        run: |
+          python3 -m py_compile tools/aether-kernel-firmware-audit.py
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          mkdir -p "$temp/kernel/arch/arm64/configs"
+          cat > "$temp/kernel/Makefile" <<'EOF'
+          VERSION = 6
+          PATCHLEVEL = 1
+          SUBLEVEL = 0
+          EOF
+          cat > "$temp/kernel/arch/arm64/configs/mt6893_defconfig" <<'EOF'
+          CONFIG_RANDOMIZE_BASE=y
+          CONFIG_PANIC_ON_OOPS=y
+          CONFIG_SECURITY=y
+          CONFIG_SECURITY_SELINUX=y
+          CONFIG_ZRAM=y
+          EOF
+          cat > "$temp/BoardConfig.mk" <<'EOF'
+          VENDOR_SECURITY_PATCH := 2025-07-05
+          EOF
+          cat > "$temp/evidence.json" <<'EOF'
+          {
+            "kernel_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "kernel_version": "6.1.0",
+            "cve_review_date": "2026-12-23",
+            "vendor_module_manifest_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "firmware_build": "DN2101_A.20",
+            "firmware_variant": "DN2101",
+            "vintf_validation": true
+          }
+          EOF
+          python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --security-evidence "$temp/evidence.json" --release
+          cat > "$temp/kernel/Makefile" <<'EOF'
+          VERSION = 4
+          PATCHLEVEL = 19
+          SUBLEVEL = 325
+          EOF
+          sed -i 's/"kernel_version": "6.1.0"/"kernel_version": "4.19.325"/' "$temp/evidence.json"
+          if python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --security-evidence "$temp/evidence.json" --release; then
+            echo "Kernel audit unexpectedly approved an upstream-EOL 4.19 branch" >&2
+            exit 1
+          fi
+          sed -i '/CONFIG_RANDOMIZE_BASE=y/d' "$temp/kernel/arch/arm64/configs/mt6893_defconfig"
+          if python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --security-evidence "$temp/evidence.json" --release; then
+            echo "Kernel audit unexpectedly accepted a defconfig without KASLR" >&2
+            exit 1
+          fi
+
       - name: Validate recovery and OTA partition audit
         run: |
           python3 -m py_compile tools/aether-ota-partition-audit.py
