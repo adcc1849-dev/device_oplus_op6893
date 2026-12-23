@@ -1007,6 +1007,8 @@ jobs:
                            "layoutButton.setMinimumHeight(dp(48))",
                            "ApplicationInfo.CATEGORY_SOCIAL",
                            "ApplicationInfo.CATEGORY_PRODUCTIVITY",
+                           "ApplicationInfo.CATEGORY_UNDEFINED",
+                           "categoryName", "Other",
                            "renderCategories", "selected_category",
                            "params.columnSpec = GridLayout.spec(0, gridColumns)",
                            "new LinearLayout.LayoutParams(-2, dp(48))",
