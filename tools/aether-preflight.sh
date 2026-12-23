@@ -39,6 +39,7 @@ fi
 require_file "$DEVICE_DIR/aether_op6893.mk"
 require_file "$DEVICE_DIR/BoardConfig.mk"
 require_file "$DEVICE_DIR/tools/aether-avb-audit.py"
+require_file "$DEVICE_DIR/tools/aether-avb-key-custody.py"
 require_file "$DEVICE_DIR/tools/aether-camera-provenance-audit.py"
 require_file "$DEVICE_DIR/tools/aether-dac-audit.py"
 require_file "$DEVICE_DIR/tools/aether-ota-partition-audit.py"
