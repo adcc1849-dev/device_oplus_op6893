@@ -417,7 +417,8 @@ public final class HomeActivity extends Activity {
                 ApplicationInfo.CATEGORY_IMAGE,
                 ApplicationInfo.CATEGORY_GAME,
                 ApplicationInfo.CATEGORY_MAPS,
-                ApplicationInfo.CATEGORY_NEWS
+                ApplicationInfo.CATEGORY_NEWS,
+                ApplicationInfo.CATEGORY_UNDEFINED
         };
         Set<Integer> present = new HashSet<>();
         for (AppEntry app : apps) present.add(app.category);
