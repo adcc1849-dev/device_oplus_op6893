@@ -25,3 +25,13 @@ This device tree commonizes them under the codename op6893.
 This fork adds the `aether_op6893` product target for the OnePlus Nord 2 5G (DN2101 / denniz). It is an early engineering fork, not a tested or installable release. The AETHER-specific build and device validation blockers are tracked in [AETHER_RELEASE_GATES.md](AETHER_RELEASE_GATES.md).
 
 **Build/flash status:** no successful AETHER build, device boot test, hardware validation, or OTA validation has been recorded. Do not flash this source as a ROM.
+
+## Source-tree preflight
+
+After syncing the Android manifest and device dependencies, run the static AETHER guardrail from the Android source root:
+
+```sh
+TARGET_PRODUCT=aether_op6893 bash device/oplus/op6893/tools/aether-preflight.sh
+```
+
+The script checks target selection, required local dependencies, GMS/OTA policy, and known insecure or unverified release settings. Warnings are intentional release blockers, not proof that a build is safe. The script does not compile, boot, or validate hardware.
