@@ -123,6 +123,12 @@ else
     fail "AETHER product does not explicitly set WITH_GMS := false"
 fi
 
+if grep -Eq 'hotwordenrollment\.(okgoogle|xgoogle)|com\.android\.hotwordenrollment\.common\.util' "$DEVICE_DIR/device.mk"; then
+    fail "AETHER device configuration copies Google hotword enrollment components or permission grants"
+else
+    pass "No Google hotword enrollment components or permission grants are copied"
+fi
+
 if grep -Eq '^AB_OTA_UPDATER[[:space:]]*:=[[:space:]]*false' "$DEVICE_DIR/device.mk"; then
     pass "Non-A/B OTA model remains selected"
 else
