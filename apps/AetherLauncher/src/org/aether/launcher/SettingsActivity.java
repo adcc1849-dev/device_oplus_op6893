@@ -101,7 +101,12 @@ public final class SettingsActivity extends Activity {
         resetBackground.setStroke(dp(1), Color.rgb(225, 228, 239));
         reset.setBackground(resetBackground);
         reset.setOnClickListener(view -> {
-            preferences.edit().clear().apply();
+            preferences.edit()
+                    .remove("show_clock")
+                    .remove("show_app_labels")
+                    .remove("translucent_surfaces")
+                    .remove("home_layout")
+                    .apply();
             Toast.makeText(this, "Home settings reset", Toast.LENGTH_SHORT).show();
             recreate();
         });
