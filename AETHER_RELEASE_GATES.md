@@ -1,0 +1,104 @@
+# AETHER OS 27.3.1 — Engineering and Release Gates
+
+This document records the minimum evidence required before producing or installing a public AETHER build for the OnePlus Nord 2 5G (DN2101 / denniz).
+
+## Current engineering state
+
+- Product target: `aether_op6893`.
+- Shared device tree: `oplus6893`; AETHER OTA assertions are restricted to `denniz,OP515BL1`.
+- Google Mobile Services: disabled at the AETHER product configuration level with `WITH_GMS := false`.
+- Device tree: inherited from the Evolution X / LineageOS platform base; this fork is not yet an independently validated ROM.
+- No successful AETHER build, boot test, hardware test, or OTA test is recorded.
+- No AETHER image is approved for installation.
+
+## Hard release blockers
+
+### 1. AVB signing and verified boot
+
+The inherited device configuration currently uses the AOSP test RSA key and sets AVB flags to `3`, disabling both hashtree and verification. This is not an acceptable public-release configuration.
+
+Before release:
+- Generate AETHER release keys in a trusted environment.
+- Keep all private keys outside this repository and outside public CI artifacts.
+- Audit the complete AVB chain, chained vbmeta images, rollback-index locations, recovery signing, and bootloader expectations.
+- Validate signing and boot on a test device while the bootloader remains unlocked.
+- Do not relock the bootloader as part of development or first-install testing.
+
+Do not simply delete the AVB flags or replace key paths without validating the complete chain. An inconsistent AVB configuration can make the device unbootable.
+
+### 2. Firmware compatibility
+
+The exact firmware baseline required by the Android 16 device build has not been established against the Nord 2's current OxygenOS A.20 / Android 11 baseline.
+
+Before release:
+- Obtain the firmware requirement from the active device maintainer or authoritative installation documentation.
+- Identify the exact required firmware package and verify its device variant and integrity.
+- Document a safe firmware migration path.
+- Do not assume A.20 firmware is compatible, and do not flash firmware based on an unverified third-party claim.
+
+### 3. Partition map and recovery
+
+The device tree describes dynamic partitions and a recovery-based, non-A/B OTA model. The exact live partition map and every partition target used by the custom releasetools script still require confirmation on the target device.
+
+Before release:
+- Capture and review the target device's partition metadata and fastboot variables.
+- Confirm the existence and semantics of `dtbo`, `vbmeta`, `vbmeta_system`, and `vbmeta_vendor` on the exact DN2101 variant.
+- Review the unconditional image writes in `releasetools.py`; do not treat the current OTA package as safe until each destination and source-image assumption is proven.
+- Validate recovery boot, sideload, data format/encryption behavior, and a complete restore path.
+- Keep `AB_OTA_UPDATER := false` unless the device's slot and Virtual A/B support are independently proven.
+
+### 4. Kernel security
+
+The inherited MT6893 kernel reports Linux 4.19.325. The upstream 4.19 stable series is end-of-life; downstream commits alone do not prove complete security maintenance.
+
+Before release:
+- Audit the downstream kernel patch history against relevant Android and Linux CVEs.
+- Record the kernel source revision and the security fixes actually present.
+- Establish a maintainable vendor-kernel backport process or evaluate a realistic newer-kernel port.
+- Never advertise current kernel security support based only on the Android vendor security patch property.
+
+### 5. Proprietary dependency provenance
+
+The camera proprietary dependency and its source availability/provenance remain unverified. All proprietary blobs must be extracted from a matching, legally usable firmware source and checked for correct device variant and API compatibility.
+
+## Required build validation
+
+Run from a correctly initialized Android build environment after all manifest dependencies are synced:
+
+1. Confirm the product is discovered: `lunch aether_op6893-userdebug`.
+2. Run product configuration and Soong/Kati generation without errors.
+3. Build boot, recovery, vendor boot (if applicable), vbmeta images, target-files, and OTA package.
+4. Inspect the generated target-files metadata, partition list, AVB descriptors, signing certificates, OTA assertions, and update-script operations.
+5. Rebuild from a clean checkout to check reproducibility and undeclared local dependencies.
+
+A successful compile is necessary but is not evidence of device bootability or hardware correctness.
+
+## Required device validation
+
+Do not call a build stable until these functions have been tested on the exact DN2101 hardware:
+
+- First boot, reboot, shutdown, recovery, and bootloader transitions.
+- SIM, voice calls, SMS, mobile data, VoLTE/IMS where supported.
+- Wi-Fi, hotspot, Bluetooth, NFC, GPS, and USB data/OTG.
+- Rear and front cameras, autofocus, OIS, flash, video, and camera switching.
+- Fingerprint, face unlock if implemented, sensors, vibration, audio, microphones, and speakers.
+- Charging, battery reporting, thermal behavior, suspend, idle drain, and performance under sustained load.
+- File-based encryption, lockscreen credential changes, SELinux enforcing, app permissions, and per-app network controls.
+- AVB state, verified boot behavior, recovery sideload, full OTA, incremental OTA, and rollback/recovery procedures.
+
+## Installation policy
+
+- No experimental image is to be flashed to the user's daily-driver Nord 2 until the firmware, partition map, recovery path, and build artifacts have been independently checked.
+- Never relock the bootloader during initial AETHER testing.
+- Never perform BROM/preloader writes or other low-level MediaTek operations as a routine installation step.
+- If any prerequisite is unknown, stop before writing partitions and resolve the uncertainty first.
+
+## Status vocabulary
+
+- **Audited**: source/configuration inspected; no runtime claim implied.
+- **Build-verified**: exact revision compiles successfully in a recorded environment.
+- **Boot-verified**: exact image boots on the exact DN2101 variant.
+- **Hardware-verified**: named hardware function passed a documented test.
+- **Release-verified**: signing, AVB, recovery, OTA, rollback, and installation documentation all passed end-to-end validation.
+
+Do not promote a status without recorded evidence.
