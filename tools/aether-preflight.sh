@@ -174,6 +174,7 @@ require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
 
 if command -v python3 >/dev/null 2>&1; then
+    kernel_release_audit=0
     kernel_args=(
         --defconfig "$TOP/kernel/oplus/mt6893/arch/arm64/configs/mt6893_defconfig"
         --kernel-makefile "$TOP/kernel/oplus/mt6893/Makefile"
@@ -184,10 +185,11 @@ if command -v python3 >/dev/null 2>&1; then
             fail "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE"
         else
             kernel_args+=(--security-evidence "$AETHER_KERNEL_SECURITY_EVIDENCE" --release)
+            kernel_release_audit=1
         fi
     fi
     if python3 "$DEVICE_DIR/tools/aether-kernel-firmware-audit.py" "${kernel_args[@]}"; then
-        if [ "$RELEASE_MODE" = "1" ]; then
+        if [ "$kernel_release_audit" -eq 1 ]; then
             pass "Kernel and firmware evidence passed release audit"
         else
             warn "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required"
@@ -390,16 +392,18 @@ if grep -Eq 'AddImage\(info, "(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "
     warn "OTA releasetools writes boot-chain images unconditionally; partition assumptions need device proof"
 fi
 if command -v python3 >/dev/null 2>&1; then
+    ota_release_audit=0
     ota_args=("$DEVICE_DIR/releasetools.py" "$DEVICE_DIR/rootdir/etc/fstab.mt6893")
     if [ "$RELEASE_MODE" = "1" ]; then
         if [ -z "${AETHER_OTA_PARTITION_INVENTORY:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY"
         else
             ota_args+=(--partition-inventory "$AETHER_OTA_PARTITION_INVENTORY" --release)
+            ota_release_audit=1
         fi
     fi
     if python3 "$DEVICE_DIR/tools/aether-ota-partition-audit.py" "${ota_args[@]}"; then
-        if [ "$RELEASE_MODE" = "1" ]; then
+        if [ "$ota_release_audit" -eq 1 ]; then
             pass "OTA image destinations match the supplied device partition inventory"
         else
             warn "OTA image destinations were parsed; exact handset partition inventory is still required"
