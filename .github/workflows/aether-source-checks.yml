@@ -1030,6 +1030,14 @@ jobs:
             echo "Partition capture unexpectedly accepted a logical group larger than super" >&2
             exit 1
           fi
+          cp "$temp/fastboot.txt" "$temp/conflicting_fastboot.txt"
+          echo '(bootloader) partition-size:boot: 0x02000001' >> "$temp/conflicting_fastboot.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/conflicting_fastboot.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/conflicting_inventory.json"; then
+            echo "Partition capture unexpectedly accepted conflicting duplicate boot sizes" >&2
+            exit 1
+          fi
 
       - name: Link AETHER Home Android resources and compile Java
         run: |
