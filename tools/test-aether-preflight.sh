@@ -67,6 +67,7 @@ fi
 mv "$TMP_ROOT/evolution.dependencies.good" "$TEST_DEVICE_DIR/evolution.dependencies"
 
 # A non-string remote must fail schema validation.
+cp "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT/evolution.dependencies.valid"
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
 import json
 import sys
@@ -81,6 +82,7 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
     echo "Preflight unexpectedly accepted a non-string remote" >&2
     exit 1
 fi
+mv "$TMP_ROOT/evolution.dependencies.valid" "$TEST_DEVICE_DIR/evolution.dependencies"
 
 # Path traversal in a dependency target must be rejected.
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
@@ -99,7 +101,7 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
 fi
 
 # Non-object manifest entries must fail cleanly rather than crash validation.
-printf '%s\\n' '[null]' > "$TEST_DEVICE_DIR/evolution.dependencies"
+printf '%s\n' '[null]' > "$TEST_DEVICE_DIR/evolution.dependencies"
 if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
     echo "Preflight unexpectedly accepted a non-object dependency entry" >&2
     exit 1
