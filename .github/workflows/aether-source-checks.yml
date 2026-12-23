@@ -506,7 +506,8 @@ jobs:
             --output "$temp/inventory.json"
           grep -Fq '"release_ready": true' "$temp/inventory.json"
           python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --release
+            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release
           python3 - "$temp/inventory.json" "$temp/bad_inventory.json" <<'PY'
           import json
           import sys
@@ -519,7 +520,8 @@ jobs:
               json.dump(data, stream)
           PY
           if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/bad_inventory.json" --board-config BoardConfig.mk --release; then
+            --partition-inventory "$temp/bad_inventory.json" --board-config BoardConfig.mk \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
             echo "OTA audit unexpectedly accepted an incomplete device inventory" >&2
             exit 1
           fi
@@ -545,14 +547,16 @@ jobs:
                   json.dump(data, stream)
           PY
           for invalid in "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" "$temp/mismatch_size_inventory.json"; do
-            if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$invalid" --board-config BoardConfig.mk --release; then
+            if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$invalid" --board-config BoardConfig.mk \
+              --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
               echo "OTA audit unexpectedly accepted invalid device evidence: $invalid" >&2
               exit 1
             fi
           done
           printf 'dtbo\nvbmeta\nvbmeta_system\nvbmeta_vendor\n' > "$temp/legacy_inventory.txt"
           if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/legacy_inventory.txt" --board-config BoardConfig.mk --release; then
+            --partition-inventory "$temp/legacy_inventory.txt" --board-config BoardConfig.mk \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
             echo "OTA audit unexpectedly accepted an unverified text inventory for release" >&2
             exit 1
           fi
