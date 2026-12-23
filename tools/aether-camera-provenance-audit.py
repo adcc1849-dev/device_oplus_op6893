@@ -136,6 +136,8 @@ def main():
     parser.add_argument("--expected-device-project", default="20827")
     parser.add_argument("--compatibility-evidence", type=Path)
     parser.add_argument("--runtime-test-report", type=Path)
+    parser.add_argument("--allow-synthetic-evidence", action="store_true",
+                        help="CI-only: allow clearly marked synthetic fixtures; never pass this for a device release")
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
 
