@@ -223,13 +223,21 @@ fi
 
 
 if command -v python3 >/dev/null 2>&1; then
-    if python3 "$DEVICE_DIR/tools/aether-camera-provenance-audit.py" "$DEVICE_DIR/proprietary-files.txt" --camera-config "$TOP/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config" --release; then
-        pass "Camera blob provenance was inspected; unmapped project IDs remain release blockers"
-    else
-        fail "Camera provenance audit could not parse proprietary-files.txt"
+    camera_args=("$DEVICE_DIR/proprietary-files.txt" --camera-config "$TOP/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config")
+    if [ "$RELEASE_MODE" = "1" ]; then
+        camera_args+=(--release)
+        if [ -z "${AETHER_CAMERA_COMPATIBILITY_EVIDENCE:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_CAMERA_COMPATIBILITY_EVIDENCE"
+        else
+            camera_args+=(--compatibility-evidence "$AETHER_CAMERA_COMPATIBILITY_EVIDENCE")
+        fi
     fi
-else
-    warn "python3 unavailable; camera provenance audit skipped"
+    if python3 "$DEVICE_DIR/tools/aether-camera-provenance-audit.py" "${camera_args[@]}"; then
+        pass "Camera sensor/tuning provenance audit completed; on-device compatibility remains a release evidence gate"
+    else
+        fail "Camera sensor/tuning provenance or on-device compatibility audit failed"
+    fi
+
 fi
 
 if command -v python3 >/dev/null 2>&1; then
