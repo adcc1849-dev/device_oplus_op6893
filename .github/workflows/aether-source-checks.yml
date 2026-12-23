@@ -712,7 +712,7 @@ jobs:
           additions = [f"(bootloader) partition-size:{name}: 0x00100000"
                        for name in sorted(declared - existing)]
           if additions:
-              fastboot_path.write_text(fastboot.rstrip() + "\\n" + "\\n".join(additions) + "\\n",
+              fastboot_path.write_text(fastboot.rstrip() + "\n" + "\n".join(additions) + "\n",
                                        encoding="utf-8")
           PY
           cat > "$temp/lpdump.txt" <<'EOF'
