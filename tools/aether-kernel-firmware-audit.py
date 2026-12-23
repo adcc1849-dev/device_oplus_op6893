@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Audit MT6893 kernel hardening and firmware-security evidence."""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+REQUIRED = {
+    "CONFIG_RANDOMIZE_BASE": "y",
+    "CONFIG_PANIC_ON_OOPS": "y",
+    "CONFIG_SECURITY": "y",
+    "CONFIG_SECURITY_SELINUX": "y",
+    "CONFIG_ZRAM": "y",
+}
+EVIDENCE_FIELDS = (
+    "kernel_commit",
+    "kernel_version",
+    "cve_review_date",
+    "vendor_module_manifest_sha256",
+    "firmware_build",
+    "firmware_variant",
+    "vintf_validation",
+)
+
+
+def parse_config(path):
+    values = {}
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if line.startswith("CONFIG_") and "=" in line:
+            key, value = line.split("=", 1)
+            values[key] = value
+        elif line.startswith("# CONFIG_") and line.endswith(" is not set"):
+            values[line[2:].split(" is not set", 1)[0]] = "n"
+    return values
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--defconfig", type=Path, required=True)
+    parser.add_argument("--kernel-makefile", type=Path, required=True)
+    parser.add_argument("--board-config", type=Path, required=True)
+    parser.add_argument("--security-evidence", type=Path)
+    parser.add_argument("--release", action="store_true")
+    args = parser.parse_args()
+
+    blockers = []
+    reviews = []
+    if not args.defconfig.is_file():
+        blockers.append(f"kernel defconfig is missing: {args.defconfig}")
+        config = {}
+    else:
+        config = parse_config(args.defconfig)
+
+    for key, expected in REQUIRED.items():
+        actual = config.get(key, "<unset>")
+        if actual != expected:
+            blockers.append(f"{key} must be {expected}; found {actual}")
+
+    if config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
+        reviews.append("CONFIG_SECURITY_SELINUX_DEVELOP=y; verify final user build is enforcing")
+    if config.get("CONFIG_ZRAM_WRITEBACK") == "y":
+        reviews.append("CONFIG_ZRAM_WRITEBACK=y; verify fstab backing-store policy and runtime support")
+
+    version = None
+    if args.kernel_makefile.is_file():
+        makefile = args.kernel_makefile.read_text(encoding="utf-8", errors="replace")
+        fields = {}
+        for name in ("VERSION", "PATCHLEVEL", "SUBLEVEL"):
+            match = re.search(rf"(?m)^{name}\\s*=\\s*(\\d+)", makefile)
+            if match:
+                fields[name] = match.group(1)
+        if len(fields) == 3:
+            version = ".".join(fields[name] for name in ("VERSION", "PATCHLEVEL", "SUBLEVEL"))
+        else:
+            reviews.append("kernel Makefile version fields are incomplete")
+    else:
+        blockers.append(f"kernel Makefile is missing: {args.kernel_makefile}")
+
+    board = args.board_config.read_text(encoding="utf-8", errors="replace") if args.board_config.is_file() else ""
+    spl = re.search(r"(?m)^\\s*VENDOR_SECURITY_PATCH\\s*:?=\\s*(\\d{4}-\\d{2}-\\d{2})", board)
+    spl_value = spl.group(1) if spl else "<unset>"
+
+    print("AETHER MT6893 kernel and firmware audit")
+    print(f"  kernel version: {version or '<unresolved>'}")
+    print(f"  vendor security patch metadata: {spl_value}")
+    for key in REQUIRED:
+        print(f"  {key}: {config.get(key, '<unset>')}")
+    for item in reviews:
+        print("[REVIEW] " + item)
+
+    evidence = None
+    if args.security_evidence and args.security_evidence.is_file():
+        try:
+            evidence = json.loads(args.security_evidence.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            blockers.append(f"security evidence JSON is invalid: {error}")
+    if evidence is None:
+        blockers.append("machine-readable kernel/CVE/vendor-module/firmware evidence is missing")
+    else:
+        for field in EVIDENCE_FIELDS:
+            value = evidence.get(field)
+            if field == "vintf_validation":
+                valid = value is True
+            else:
+                valid = isinstance(value, str) and bool(value.strip())
+            if not valid:
+                blockers.append(f"security evidence field is missing or invalid: {field}")
+        if version and evidence.get("kernel_version") != version:
+            blockers.append("security evidence kernel_version does not match the kernel Makefile")
+
+    for item in blockers:
+        print("[BLOCKER] " + item)
+    if args.release and (blockers or reviews):
+        print(f"[BLOCKER] kernel/firmware release audit failed ({len(blockers)} blocker(s), {len(reviews)} review item(s))")
+        return 1
+    if blockers or reviews:
+        print(f"[UNVERIFIED] {len(blockers)} blocker(s), {len(reviews)} review item(s); no kernel security claim is permitted")
+    else:
+        print("[PASS] Kernel hardening and firmware evidence fields are internally consistent.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
