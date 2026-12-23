@@ -2,6 +2,7 @@
 """Audit MT6893 kernel hardening and firmware-security evidence."""
 import argparse
 import datetime
+import hashlib
 import json
 import re
 import subprocess
@@ -17,6 +18,7 @@ REQUIRED = {
 }
 EVIDENCE_FIELDS = (
     "kernel_commit",
+    "kernel_config_sha256",
     "kernel_version",
     "cve_review_date",
     "cve_inventory_sha256",
@@ -45,6 +47,7 @@ def parse_config(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--defconfig", type=Path, required=True)
+    parser.add_argument("--kernel-config", type=Path)
     parser.add_argument("--kernel-makefile", type=Path, required=True)
     parser.add_argument("--board-config", type=Path, required=True)
     parser.add_argument("--security-evidence", type=Path)
@@ -60,22 +63,23 @@ def main():
     else:
         config = parse_config(args.defconfig)
 
-    # Kconfig dependency chain: SELINUX_DEVELOP can only be enabled when
-    # SELINUX and SECURITY are enabled. Treat omitted parent symbols in a
-    # defconfig as implied, but retain a review gate for the final .config.
-    if config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
-        config.setdefault("CONFIG_SECURITY_SELINUX", "y")
-        config.setdefault("CONFIG_SECURITY", "y")
-        reviews.append("SELinux parent symbols are implied by SELINUX_DEVELOP in defconfig; confirm generated .config and enforcing runtime state")
+    if args.kernel_config is not None and args.kernel_config.is_file():
+        effective_config = parse_config(args.kernel_config)
+    else:
+        effective_config = config
+        if args.release:
+            blockers.append("release mode requires the generated kernel .config via --kernel-config")
 
+    # Kconfig dependency chain: inspect the generated configuration when
+    # available; the defconfig alone is not proof of the actual build result.
     for key, expected in REQUIRED.items():
-        actual = config.get(key, "<unset>")
+        actual = effective_config.get(key, "<unset>")
         if actual != expected:
-            blockers.append(f"{key} must be {expected}; found {actual}")
+            blockers.append(f"effective kernel config: {key} must be {expected}; found {actual}")
 
-    if config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
+    if effective_config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
         reviews.append("CONFIG_SECURITY_SELINUX_DEVELOP=y; verify final user build is enforcing")
-    if config.get("CONFIG_ZRAM_WRITEBACK") == "y":
+    if effective_config.get("CONFIG_ZRAM_WRITEBACK") == "y":
         reviews.append("CONFIG_ZRAM_WRITEBACK=y; verify fstab backing-store policy and runtime support")
 
     version = None
@@ -106,8 +110,9 @@ def main():
     print("AETHER MT6893 kernel and firmware audit")
     print(f"  kernel version: {version or '<unresolved>'}")
     print(f"  vendor security patch metadata: {spl_value}")
+    print(f"  effective config: {args.kernel_config or '<defconfig only>'}")
     for key in REQUIRED:
-        print(f"  {key}: {config.get(key, '<unset>')}")
+        print(f"  {key}: {effective_config.get(key, '<unset>')}")
     for item in reviews:
         print("[REVIEW] " + item)
 
@@ -128,6 +133,10 @@ def main():
                 valid = isinstance(value, str) and bool(value.strip())
             if not valid:
                 blockers.append(f"security evidence field is missing or invalid: {field}")
+        if args.kernel_config is not None and args.kernel_config.is_file():
+            actual_config_hash = hashlib.sha256(args.kernel_config.read_bytes()).hexdigest()
+            if evidence.get("kernel_config_sha256") != actual_config_hash:
+                blockers.append("security evidence kernel_config_sha256 does not match the generated kernel .config")
         if isinstance(evidence.get("kernel_commit"), str) and not re.fullmatch(r"[0-9a-f]{40}", evidence["kernel_commit"]):
             blockers.append("security evidence kernel_commit must be a 40-character lowercase Git SHA-1")
         for field in ("cve_inventory_sha256", "firmware_manifest_sha256"):
@@ -167,7 +176,7 @@ def main():
 
     for item in blockers:
         print("[BLOCKER] " + item)
-    if args.release and (args.kernel_source is None or blockers or reviews):
+    if args.release and (args.kernel_source is None or args.kernel_config is None or blockers or reviews):
         print(f"[BLOCKER] kernel/firmware release audit failed ({len(blockers)} blocker(s), {len(reviews)} review item(s))")
         return 1
     if blockers or reviews:
