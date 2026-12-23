@@ -55,6 +55,27 @@ for name, value in expected.items():
     assert values.get(name) == value, f"{name}: expected {value}, got {values.get(name)}"
 PY
 grep -Fq "Platform su integration is explicitly disabled" <<< "$OUTPUT"
+grep -Fq "userdata F2FS fsync policy is POSIX" <<< "$OUTPUT"
+grep -Fq "ZRAM writeback is disabled for the current kernel configuration" <<< "$OUTPUT"
+
+# F2FS nobarrier mode must fail the preflight.
+cp "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893" "$TMP_ROOT/fstab.mt6893.good"
+sed -i 's/fsync_mode=posix/fsync_mode=nobarrier/' "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted F2FS nobarrier mode" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/fstab.mt6893.good" "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893"
+
+# Unsupported ZRAM backing-store allocation must fail the preflight.
+cp "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893" "$TMP_ROOT/fstab.mt6893.zram-good"
+sed -i 's/zramsize=40%,max_comp_streams=8/zramsize=40%,max_comp_streams=8,zram_backingdev_size=512M/' "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted unsupported ZRAM backing-store allocation" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/fstab.mt6893.zram-good" "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893"
+
 
 # AETHER must fail closed if the platform su integration is enabled.
 cp "$TEST_DEVICE_DIR/aether_op6893.mk" "$TMP_ROOT/aether.mk.su"
