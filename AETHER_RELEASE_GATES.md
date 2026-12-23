@@ -29,6 +29,7 @@ Do not simply delete the AVB flags or replace key paths without validating the c
 ### 2. Google Mobile Services exclusion
 
 The AETHER product sets `WITH_GMS := false` before inheriting the Evolution/Lineage common product configuration. The inspected common product makefiles gate their GMS package-set inheritance on `WITH_GMS == true`; the device tree itself also does not intentionally add a GMS package set.
+The device configuration also no longer copies Google hotword-enrollment permission grants or the associated common-util library permission declaration; the source preflight and CI guard against reintroducing those references.
 
 This is a source-level configuration check, not proof that the final image contains no Google service or privileged package. Before release:
 - Inspect the resolved product package list and generated target-files package manifest for GMS packages, Google privileged apps, setup components, and unintended Google services.
