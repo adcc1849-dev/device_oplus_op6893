@@ -818,9 +818,16 @@ jobs:
           from pathlib import Path
           manifest = ET.parse("apps/AetherLauncher/AndroidManifest.xml").getroot()
           ns = {"a": "http://schemas.android.com/apk/res/android"}
-          activity = manifest.find("application/activity")
+          activities = {
+              node.get("{%s}name" % ns["a"]): node
+              for node in manifest.findall("application/activity")
+          }
+          activity = activities.get(".HomeActivity")
+          settings_activity = activities.get(".SettingsActivity")
           assert activity is not None
+          assert settings_activity is not None
           assert activity.get("{%s}exported" % ns["a"]) == "true"
+          assert settings_activity.get("{%s}exported" % ns["a"]) == "false"
           actions = {node.get("{%s}name" % ns["a"])
                      for node in activity.findall("intent-filter/action")}
           categories = {node.get("{%s}name" % ns["a"])
@@ -850,7 +857,14 @@ jobs:
           app = manifest.find("application")
           assert app.get("{%s}icon" % ns["a"]) == "@mipmap/ic_launcher"
           assert app.get("{%s}roundIcon" % ns["a"]) == "@mipmap/ic_launcher"
+          ET.parse("apps/AetherLauncher/res/drawable/ic_settings_24.xml")
           source = Path("apps/AetherLauncher/src/org/aether/launcher/HomeActivity.java").read_text()
+          assert "SettingsActivity.class" in source and "ic_settings_24" in source
+          settings_source = Path("apps/AetherLauncher/src/org/aether/launcher/SettingsActivity.java").read_text()
+          for required in ("show_clock", "show_app_labels", "translucent_surfaces",
+                           "home_layout", "addSwitch", "addLayout",
+                           "These options customize AETHER Home only"):
+              assert required in settings_source, "Home settings source missing " + required
           for required in ("queryIntentActivities", "ACTION_MAIN", "CATEGORY_LAUNCHER",
                            "startActivity(intent)", "onResume", "TextWatcher",
                            "showLayoutPicker", "SharedPreferences", "gridColumns",
