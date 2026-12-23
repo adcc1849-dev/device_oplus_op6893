@@ -129,6 +129,22 @@ else
     pass "No Google hotword enrollment components or permission grants are copied"
 fi
 
+for residual in \
+    "$DEVICE_DIR/sepolicy/private/gmscore_app.te" \
+    "$DEVICE_DIR/configs/permissions/privapp-permissions-hotword.xml" \
+    "$DEVICE_DIR/configs/permissions/privapp-permissions-xhotword.xml" \
+    "$DEVICE_DIR/configs/permissions/com.android.hotwordenrollment.common.util.xml"; do
+    if [ -e "$residual" ]; then
+        fail "Unused Google-specific policy or permission residue remains: ${residual#"$DEVICE_DIR"/}"
+    fi
+done
+if grep -R -n -E 'gmscore_app|hotwordenrollment\.(okgoogle|xgoogle)|com\.android\.hotwordenrollment\.common\.util' \
+    "$DEVICE_DIR/sepolicy" "$DEVICE_DIR/configs/permissions" 2>/dev/null; then
+    fail "Google-specific SELinux or hotword permission references remain"
+else
+    pass "No Google-specific SELinux domain or hotword permission residue remains"
+fi
+
 if grep -Eq '^AB_OTA_UPDATER[[:space:]]*:=[[:space:]]*false' "$DEVICE_DIR/device.mk"; then
     pass "Non-A/B OTA model remains selected"
 else
