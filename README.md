@@ -19,3 +19,9 @@ This device tree commonizes them under the codename op6893.
 | Camera (Front)          | 32 MP, f/2.5, (wide), 1/2.8", 0.8µm                                                                                            |
 
 ![image](https://fdn2.gsmarena.com/vv/pics/oneplus/oneplus-nord-2-5g-1.jpg)
+
+## AETHER OS 27.3.1 (Nord 2 fork)
+
+This fork adds the `aether_op6893` product target for the OnePlus Nord 2 5G (DN2101 / denniz). It is an early engineering fork, not a tested or installable release. The AETHER-specific build and device validation blockers are tracked in [AETHER_RELEASE_GATES.md](AETHER_RELEASE_GATES.md).
+
+**Build/flash status:** no successful AETHER build, device boot test, hardware validation, or OTA validation has been recorded. Do not flash this source as a ROM.
