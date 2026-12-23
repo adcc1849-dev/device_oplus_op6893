@@ -231,6 +231,11 @@ if command -v python3 >/dev/null 2>&1; then
         else
             camera_args+=(--compatibility-evidence "$AETHER_CAMERA_COMPATIBILITY_EVIDENCE")
         fi
+        if [ -z "${AETHER_CAMERA_RUNTIME_REPORT:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_CAMERA_RUNTIME_REPORT"
+        else
+            camera_args+=(--runtime-test-report "$AETHER_CAMERA_RUNTIME_REPORT")
+        fi
         if [ -z "${AETHER_CAMERA_RUNTIME_TEST_REPORT:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_CAMERA_RUNTIME_TEST_REPORT"
         else
