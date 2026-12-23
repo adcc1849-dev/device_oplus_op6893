@@ -197,29 +197,28 @@ def main():
         blockers.append("physical-device validation report must be a top-level JSON object")
         report = {}
 
-    if True:
-        if report.get("schema_version") != 1:
-            blockers.append("device validation report schema_version must be 1")
-        if report.get("device_codename") != "denniz":
-            blockers.append("device validation report must identify denniz")
-        if report.get("tested_on_device") is not True:
-            blockers.append("device validation report must confirm physical-device testing")
-        if report.get("build_fingerprint") != fingerprint:
-            blockers.append("device validation build fingerprint does not match target-files")
-        if report.get("target_files_sha256") != target_hash:
-            blockers.append("device validation target_files_sha256 does not match the supplied target-files ZIP")
-        if report.get("build_log_sha256") != build_hash:
-            blockers.append("device validation build_log_sha256 does not match the supplied full build log")
-        serial_hash = report.get("device_serial_sha256", "")
-        if not re.fullmatch(r"[0-9a-f]{64}", serial_hash) or serial_hash == "0" * 64:
-            blockers.append("device validation report must contain a non-placeholder SHA-256 hash of the tested device serial")
-        tests = report.get("tests")
-        if not isinstance(tests, dict):
-            blockers.append("device validation report must contain a tests object")
-        else:
-            for test in REQUIRED_DEVICE_TESTS:
-                if tests.get(test) != "passed":
-                    blockers.append(f"physical-device validation is missing a passed result for {test}")
+    if report.get("schema_version") != 1:
+        blockers.append("device validation report schema_version must be 1")
+    if report.get("device_codename") != "denniz":
+        blockers.append("device validation report must identify denniz")
+    if report.get("tested_on_device") is not True:
+        blockers.append("device validation report must confirm physical-device testing")
+    if report.get("build_fingerprint") != fingerprint:
+        blockers.append("device validation build fingerprint does not match target-files")
+    if report.get("target_files_sha256") != target_hash:
+        blockers.append("device validation target_files_sha256 does not match the supplied target-files ZIP")
+    if report.get("build_log_sha256") != build_hash:
+        blockers.append("device validation build_log_sha256 does not match the supplied full build log")
+    serial_hash = report.get("device_serial_sha256", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", serial_hash) or serial_hash == "0" * 64:
+        blockers.append("device validation report must contain a non-placeholder SHA-256 hash of the tested device serial")
+    tests = report.get("tests")
+    if not isinstance(tests, dict):
+        blockers.append("device validation report must contain a tests object")
+    else:
+        for test in REQUIRED_DEVICE_TESTS:
+            if tests.get(test) != "passed":
+                blockers.append(f"physical-device validation is missing a passed result for {test}")
 
     print("AETHER release build/device evidence audit")
     print(f"  target-files SHA-256: {target_hash}")
