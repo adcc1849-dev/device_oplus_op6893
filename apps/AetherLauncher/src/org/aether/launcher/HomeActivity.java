@@ -274,7 +274,6 @@ public final class HomeActivity extends Activity {
         }
         if (searchBackground != null) searchBackground.setColor(searchColor);
         if (dockBackground != null) dockBackground.setColor(surfaceColor);
-        if (grid != null) renderApps(search == null ? "" : search.getText().toString());
     }
 
     private void showLayoutPicker() {
