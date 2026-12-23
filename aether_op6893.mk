@@ -41,3 +41,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.aether.release_channel=engineering
 
 # Do not define PRODUCT_GMS_CLIENTID_BASE; AETHER ships without GMS.
+
+# AETHER Home is the product's default HOME activity.
+PRODUCT_PACKAGES += \
+    AetherLauncher
