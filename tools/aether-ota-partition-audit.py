@@ -32,7 +32,7 @@ def read_inventory(path):
         except json.JSONDecodeError as error:
             raise ValueError(f"partition inventory JSON is invalid: {error}") from error
         if not isinstance(data, dict) or data.get("schema_version") != 2:
-            raise ValueError("partition inventory JSON schema_version must be 1")
+            raise ValueError("partition inventory JSON schema_version must be 2")
         if data.get("device_codename") != "denniz":
             raise ValueError("partition inventory is not identified as Nord 2 denniz")
         if data.get("fastboot_product") != "oplus6893":
