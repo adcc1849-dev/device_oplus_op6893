@@ -58,7 +58,8 @@ OUTPUT="$(TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-prefl
 printf '%s\n' "$OUTPUT"
 
 grep -Fq "Camera blob provenance was inspected; unmapped project IDs remain release blockers" <<< "$OUTPUT"
-grep -Fq "Every active camera sensor in CameraHWConfiguration has a matching ODM tuning blob" <<< "$OUTPUT"
+grep -Fq "Camera mode-library sensors: gc02m1b, imx355, imx615, imx766" <<< "$OUTPUT"
+grep -Fq "Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries" <<< "$OUTPUT"
 grep -Fq "AVB flags 3 disable verification and hashtree" <<< "$OUTPUT"
 grep -Fq "AOSP test AVB private key path is still configured" <<< "$OUTPUT"
 grep -Fq "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem" <<< "$OUTPUT"
