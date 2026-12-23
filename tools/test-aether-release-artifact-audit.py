@@ -51,8 +51,8 @@ def fixture(root):
         archive.writestr("META/apkcerts.txt",
             'name="AetherLauncher.apk" certificate="platform" private_key="build/make/target/product/security/platform.pk8"\n')
         archive.writestr("META/otakeys.txt", "synthetic OTA public key fixture\n")
+        archive.writestr("PRODUCT/build.prop",
             "ro.aether.version=27.3.1\nro.aether.codename=denniz\nro.product.model=OnePlus Nord 2 5G\nro.product.brand=OnePlus\nro.product.manufacturer=OnePlus\n")
-            "ro.aether.version=27.3.1\nro.aether.codename=denniz\n")
         archive.writestr("SYSTEM/build.prop", "ro.build.version.release=16\nro.build.version.sdk=36\nro.build.fingerprint=" + fingerprint + "\n")
         archive.writestr("PRODUCT/app/AetherLauncher/AetherLauncher.apk", b"synthetic APK fixture")
         for image in IMAGES:
