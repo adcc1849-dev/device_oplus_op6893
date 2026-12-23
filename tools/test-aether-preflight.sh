@@ -200,4 +200,23 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
     exit 1
 fi
 
+# Malformed JSON and a non-array manifest root must fail cleanly.
+printf '%s\n' '{invalid json' > "$TEST_DEVICE_DIR/evolution.dependencies"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted malformed JSON" >&2
+    exit 1
+fi
+printf '%s\n' '{}' > "$TEST_DEVICE_DIR/evolution.dependencies"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted a non-array manifest root" >&2
+    exit 1
+fi
+
+# An empty dependency array must not pass validation.
+printf '%s\n' '[]' > "$TEST_DEVICE_DIR/evolution.dependencies"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted an empty dependency array" >&2
+    exit 1
+fi
+
 echo "Preflight positive, warning, and negative tests passed."
