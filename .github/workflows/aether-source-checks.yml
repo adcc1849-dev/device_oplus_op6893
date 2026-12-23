@@ -173,7 +173,7 @@ jobs:
 
       - name: Audit world-writable MT6893 init interfaces
         run: |
-          python3 device/oplus/op6893/tools/aether-dac-audit.py device/oplus/op6893/rootdir/etc/init.mt6893.rc
+          python3 tools/aether-dac-audit.py rootdir/etc/init.mt6893.rc
 
       - name: Verify AETHER product registration
         run: |
