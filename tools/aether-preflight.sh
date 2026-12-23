@@ -127,13 +127,22 @@ if command -v python3 >/dev/null 2>&1; then
 import sys
 import xml.etree.ElementTree as ET
 
-for path in sys.argv[1:]:
-    root = ET.parse(path).getroot()
-    if root.tag not in ("manifest", "compatibility-matrix"):
-        print(f"Unexpected VINTF root element in {path}: {root.tag}")
+manifest_path, *matrix_paths = sys.argv[1:]
+manifest = ET.parse(manifest_path).getroot()
+if manifest.tag != "manifest" or manifest.get("type") != "device":
+    print(f"Device VINTF manifest must have <manifest type='device'>: {manifest_path}")
+    raise SystemExit(1)
+if not manifest.get("version") or not manifest.get("target-level", "").isdigit():
+    print(f"Device VINTF manifest needs version and numeric target-level: {manifest_path}")
+    raise SystemExit(1)
+
+for path in matrix_paths:
+    matrix = ET.parse(path).getroot()
+    if matrix.tag != "compatibility-matrix" or matrix.get("type") != "framework":
+        print(f"Device-specific framework matrix must have <compatibility-matrix type='framework'>: {path}")
         raise SystemExit(1)
-    if not root.get("version"):
-        print(f"Missing VINTF version attribute in {path}")
+    if not matrix.get("version") or matrix.get("level") is not None:
+        print(f"Device-specific framework matrix needs version and must not declare FCM level: {path}")
         raise SystemExit(1)
 PY
     then
