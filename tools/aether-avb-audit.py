@@ -10,7 +10,7 @@ def read_make_vars(path):
     logical = re.sub(r"\\\n[ \t]*", " ", text)
     values = {}
     for line in logical.splitlines():
-                match = re.match(r"^\s*(BOARD_AVB_[A-Z0-9_]+)\s*(::=|:=|\+=|\?=|=)\s*(.*?)\s*(?:#.*)?$", line)
+        match = re.match(r"^\s*(BOARD_AVB_[A-Z0-9_]+)\s*(::=|:=|\+=|\?=|=)\s*(.*?)\s*(?:#.*)?$", line)
         if match:
             key, operator, value = match.groups()
             if operator == "?=" and key in values:
