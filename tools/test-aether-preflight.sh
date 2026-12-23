@@ -7,7 +7,8 @@ set -euo pipefail
 
 SOURCE_DEVICE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP_ROOT="$(mktemp -d)"
-trap 'rm -rf "$TMP_ROOT"' EXIT
+OUTSIDE_ROOT="$(mktemp -d)"
+trap 'rm -rf "$TMP_ROOT" "$OUTSIDE_ROOT"' EXIT
 
 TEST_DEVICE_DIR="$TMP_ROOT/device/oplus/op6893"
 mkdir -p "$TEST_DEVICE_DIR" \
@@ -103,8 +104,7 @@ fi
 mv "$TMP_ROOT/evolution.dependencies.path-valid" "$TEST_DEVICE_DIR/evolution.dependencies"
 
 # A dependency symlink must not escape the Android source root.
-mkdir -p "$TMP_ROOT/outside"
-ln -s "$TMP_ROOT/outside" "$TMP_ROOT/vendor/oplus/op6893/escape"
+ln -s "$OUTSIDE_ROOT" "$TMP_ROOT/vendor/oplus/op6893/escape"
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
 import json
 import sys
