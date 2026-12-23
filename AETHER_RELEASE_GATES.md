@@ -15,16 +15,18 @@ This document records the minimum evidence required before producing or installi
 
 ### 1. AVB signing and verified boot
 
-The inherited device configuration currently uses the AOSP test RSA key and sets AVB flags to `3`, disabling both hashtree and verification. This is not an acceptable public-release configuration.
+The inherited device configuration currently uses the AOSP test RSA key for recovery, `vbmeta_system`, and `vbmeta_vendor`, and sets AVB flags to `3`, disabling both hashtree and verification. It also leaves `BOARD_AVB_KEY_PATH` undefined. In the exact LineageOS `android_build` `lineage-23.2` build-system source, an undefined `BOARD_AVB_KEY_PATH` falls back to `external/avb/test/data/testkey_rsa4096.pem` for the top-level `vbmeta.img`. Therefore, the root vbmeta is also test-signed even though that fallback is not written in this device tree. This is not an acceptable public-release configuration.
 
 Before release:
 - Generate AETHER release keys in a trusted environment.
+- Define and validate the top-level `BOARD_AVB_KEY_PATH` and `BOARD_AVB_ALGORITHM`; do not rely on the platform's implicit test-key fallback.
+- Define separate, intentional keys/algorithms for recovery, `vbmeta_system`, and `vbmeta_vendor` as required by the device's actual AVB chain. Confirm which keys are trusted by the bootloader and which are delegated through chained vbmeta descriptors.
 - Keep all private keys outside this repository and outside public CI artifacts.
 - Audit the complete AVB chain, chained vbmeta images, rollback-index locations, recovery signing, and bootloader expectations.
 - Validate signing and boot on a test device while the bootloader remains unlocked.
 - Do not relock the bootloader as part of development or first-install testing.
 
-Do not simply delete the AVB flags or replace key paths without validating the complete chain. An inconsistent AVB configuration can make the device unbootable.
+Do not simply delete the AVB flags or replace key paths without validating the complete chain. An inconsistent AVB configuration can make the device unbootable. The Android APK signing certificate (for example `PRODUCT_DEFAULT_DEV_CERTIFICATE`) is a separate trust domain from AVB image-signing keys; changing one does not secure the other.
 
 ### 2. Google Mobile Services exclusion
 
