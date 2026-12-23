@@ -49,6 +49,15 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
 fi
 mv "$TMP_ROOT/vintf-manifest.good" "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
 
+# A syntactically valid manifest with the wrong VINTF type must fail.
+cp "$TEST_DEVICE_DIR/configs/vintf/manifest.xml" "$TMP_ROOT/vintf-manifest.type-good"
+sed -i 's/type="device"/type="framework"/' "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted a VINTF manifest with the wrong type" >&2
+    exit 1
+fi
+mv "$TMP_ROOT/vintf-manifest.type-good" "$TEST_DEVICE_DIR/configs/vintf/manifest.xml"
+
 if TARGET_PRODUCT=wrong_product bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
     echo "Preflight unexpectedly accepted an incorrect TARGET_PRODUCT" >&2
     exit 1
