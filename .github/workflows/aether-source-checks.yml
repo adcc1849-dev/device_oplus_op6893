@@ -103,6 +103,37 @@ jobs:
           print("SQLite defaults preserve rollback/durability semantics.")
           PY
 
+      - name: Validate display and biometric overlay invariants
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml")
+          root = ET.parse(path).getroot()
+
+          def values(tag, name):
+              node = root.find(f"{tag}[@name='{name}']")
+              assert node is not None, f"Missing {name}"
+              return [float(item.text) for item in node.findall("item")]
+
+          lux = values("integer-array", "config_autoBrightnessLevels")
+          nits = values("array", "config_autoBrightnessDisplayValuesNits")
+          backlight = values("integer-array", "config_screenBrightnessBacklight")
+          panel_nits = values("array", "config_screenBrightnessNits")
+          udfps = values("integer-array", "config_udfps_sensor_props")
+
+          assert len(nits) == len(lux) + 1, "Auto-brightness nits must have one more point than lux thresholds"
+          assert all(a < b for a, b in zip(lux, lux[1:])), "Lux thresholds must strictly increase"
+          assert all(a <= b for a, b in zip(nits, nits[1:])), "Auto-brightness nits must be non-decreasing"
+          assert len(backlight) == len(panel_nits) == 2, "Backlight and panel-nits calibration arrays must align"
+          assert all(a < b for a, b in zip(backlight, backlight[1:])), "Backlight values must strictly increase"
+          assert all(a < b for a, b in zip(panel_nits, panel_nits[1:])), "Panel nits must strictly increase"
+          assert len(udfps) == 3 and udfps[2] > 0, "UDFPS must define X, Y and positive radius"
+          assert 0 <= udfps[0] < 1080 and 0 <= udfps[1] < 2400, "UDFPS center must be inside the 1080x2400 panel"
+          print("Display calibration and UDFPS geometry are internally consistent.")
+          PY
+
       - name: Verify AETHER product registration
         run: |
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
