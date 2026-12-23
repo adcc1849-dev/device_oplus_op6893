@@ -761,12 +761,12 @@ jobs:
             echo "OTA audit unexpectedly accepted an incomplete device inventory" >&2
             exit 1
           fi
-          python3 - "$temp/inventory.json" "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" "$temp/mismatch_size_inventory.json" "$temp/zero_size_inventory.json" "$temp/mismatch_super_inventory.json" <<'PY'
+          python3 - "$temp/inventory.json" "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" "$temp/mismatch_size_inventory.json" "$temp/zero_size_inventory.json" "$temp/mismatch_super_inventory.json" "$temp/mismatch_group_inventory.json" <<'PY'
           import copy
           import datetime
           import json
           import sys
-          source, stale_path, name_path, size_path, mismatch_path, zero_path, mismatch_super_path = sys.argv[1:]
+          source, stale_path, name_path, size_path, mismatch_path, zero_path, mismatch_super_path, mismatch_group_path = sys.argv[1:]
           with open(source, encoding="utf-8") as stream:
               base = json.load(stream)
           stale = copy.deepcopy(base)
@@ -782,11 +782,13 @@ jobs:
           zero_size["partition_sizes_bytes"]["vbmeta_system"] = 0
           mismatch_super = copy.deepcopy(base)
           mismatch_super["super_block_device_sizes_bytes"]["super"] += 4096
-          for path, data in ((stale_path, stale), (name_path, bad_name), (size_path, bad_size), (mismatch_path, mismatch), (zero_path, zero_size), (mismatch_super_path, mismatch_super)):
+          mismatch_group = copy.deepcopy(base)
+          mismatch_group["logical_partition_group_sizes_bytes"]["main"] += 4096
+          for path, data in ((stale_path, stale), (name_path, bad_name), (size_path, bad_size), (mismatch_path, mismatch), (zero_path, zero_size), (mismatch_super_path, mismatch_super), (mismatch_group_path, mismatch_group)):
               with open(path, "w", encoding="utf-8") as stream:
                   json.dump(data, stream)
           PY
-          for invalid in "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" "$temp/mismatch_size_inventory.json" "$temp/zero_size_inventory.json" "$temp/mismatch_super_inventory.json"; do
+          for invalid in "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" "$temp/mismatch_size_inventory.json" "$temp/zero_size_inventory.json" "$temp/mismatch_super_inventory.json" "$temp/mismatch_group_inventory.json"; do
             if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$invalid" --board-config BoardConfig.mk --device-config device.mk \
               --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
               echo "OTA audit unexpectedly accepted invalid device evidence: $invalid" >&2
