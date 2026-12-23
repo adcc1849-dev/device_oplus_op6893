@@ -162,6 +162,13 @@ jobs:
           assert "fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt" in userdata
           assert "fsverity" in userdata
           print("userdata encryption, fs-verity and POSIX fsync policy verified.")
+
+          overlay = Path("rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml").read_text()
+          assert '<bool name="config_zramWriteback">false</bool>' in overlay
+          zram = next((line for line in Path("rootdir/etc/fstab.mt6893").read_text().splitlines()
+                       if "/dev/block/zram0" in line), None)
+          assert zram and "zram_backingdev_size" not in zram
+          print("ZRAM writeback remains disabled unless kernel support is explicitly added.")
           PY
 
       - name: Verify AETHER product registration
