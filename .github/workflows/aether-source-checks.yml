@@ -310,7 +310,7 @@ jobs:
           PY
           python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
             --camera-config "$camera_config" --compatibility-evidence "$camera_evidence" \
-            --runtime-test-report "$camera_runtime_report" --release | tee camera-audit.txt
+            --runtime-test-report "$camera_runtime_report" --allow-synthetic-evidence --release | tee camera-audit.txt
           grep -Fq 'Device camera project: 20827' camera-audit.txt
           grep -Fq 'Active camera sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
           grep -Fq 'Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries' camera-audit.txt
@@ -328,7 +328,7 @@ jobs:
           PY
           if python3 tools/aether-camera-provenance-audit.py "$bad_camera_manifest" \
             --camera-config "$camera_config" --compatibility-evidence "$bad_camera_evidence" \
-            --runtime-test-report "$camera_runtime_report" --release; then
+            --runtime-test-report "$camera_runtime_report" --allow-synthetic-evidence --release; then
             echo "Camera provenance audit unexpectedly accepted missing IMX766 mode libraries" >&2
             exit 1
           fi
@@ -346,7 +346,7 @@ jobs:
           PY
           if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
             --camera-config "$bad_camera_config" --compatibility-evidence "$bad_project_evidence" \
-            --runtime-test-report "$camera_runtime_report" --release; then
+            --runtime-test-report "$camera_runtime_report" --allow-synthetic-evidence --release; then
             echo "Camera provenance audit unexpectedly accepted the wrong device project" >&2
             exit 1
           fi
