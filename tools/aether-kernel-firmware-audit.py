@@ -29,6 +29,7 @@ EVIDENCE_FIELDS = (
     "vintf_validation",
     "selinux_enforcing",
     "selinux_policy_sha256",
+    "vintf_report_sha256",
 )
 
 
@@ -51,6 +52,11 @@ def main():
     parser.add_argument("--kernel-makefile", type=Path, required=True)
     parser.add_argument("--board-config", type=Path, required=True)
     parser.add_argument("--security-evidence", type=Path)
+    parser.add_argument("--cve-inventory", type=Path)
+    parser.add_argument("--vendor-module-manifest", type=Path)
+    parser.add_argument("--firmware-manifest", type=Path)
+    parser.add_argument("--selinux-policy-manifest", type=Path)
+    parser.add_argument("--vintf-report", type=Path)
     parser.add_argument("--kernel-source", type=Path)
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
@@ -141,6 +147,24 @@ def main():
             actual_config_hash = hashlib.sha256(args.kernel_config.read_bytes()).hexdigest()
             if evidence.get("kernel_config_sha256") != actual_config_hash:
                 blockers.append("security evidence kernel_config_sha256 does not match the generated kernel .config")
+        evidence_inputs = {
+            "cve_inventory_sha256": args.cve_inventory,
+            "vendor_module_manifest_sha256": args.vendor_module_manifest,
+            "firmware_manifest_sha256": args.firmware_manifest,
+            "selinux_policy_sha256": args.selinux_policy_manifest,
+            "vintf_report_sha256": args.vintf_report,
+        }
+        for field, path in evidence_inputs.items():
+            if path is None:
+                if args.release:
+                    blockers.append(f"release mode requires the source file for {field}")
+                continue
+            if not path.is_file():
+                blockers.append(f"security evidence input file is missing: {path}")
+                continue
+            actual_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+            if evidence.get(field) != actual_hash:
+                blockers.append(f"security evidence {field} does not match {path}")
         if isinstance(evidence.get("kernel_commit"), str) and not re.fullmatch(r"[0-9a-f]{40}", evidence["kernel_commit"]):
             blockers.append("security evidence kernel_commit must be a 40-character lowercase Git SHA-1")
         for field in ("cve_inventory_sha256", "firmware_manifest_sha256"):
