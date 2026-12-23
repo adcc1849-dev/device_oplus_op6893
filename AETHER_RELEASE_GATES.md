@@ -165,3 +165,9 @@ The AVB fallback finding above was checked against the exact platform branch use
 - [LineageOS android_external_avb — README, lineage-23.2](https://github.com/LineageOS/android_external_avb/blob/lineage-23.2/README.md): documents vbmeta descriptors, chained partitions, rollback protection, and AVB's trust model.
 
 These references explain build-system behavior; they do not establish which AVB public key the Nord 2 bootloader trusts. That must be established from device-specific bootloader/firmware evidence before changing the root key or attempting locked-state verification.
+
+## AVB release-key custody preflight
+
+The repository intentionally contains no AETHER private signing keys. Before an authorized release build, the release operator must provide offline-managed key files through a protected build environment and map each key to the exact AVB descriptor/partition role established by inspection of the built image chain. A key filename or successful RSA parse does not establish that the Nord 2 bootloader trusts that key.
+
+The release-key preflight must fail closed unless all configured key paths exist, are regular files, are outside the source checkout, are not group/world-readable, and pass private-key integrity checks. It must never print key material or copy keys into the source tree or CI artifacts. The final trust-chain decision remains blocked until the device's bootloader trust anchor and chained vbmeta descriptors are independently established. Do not substitute generated test keys or switch AVB flags to make an image boot.
