@@ -478,4 +478,14 @@ assert result.returncode == 1, result.stdout + result.stderr
 assert "/dev/aether_unreviewed_test" in result.stdout
 PY
 
+# Release mode must not proceed without all four externally managed AVB keys.
+if AETHER_AVB_RELEASE=1 TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted release mode without AVB keys" >&2
+    exit 1
+fi
+if AETHER_AVB_KEY_TOP=/tmp/aether-test-key TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted an incomplete AVB key set" >&2
+    exit 1
+fi
+
 echo "Preflight positive, warning, and negative tests passed."
