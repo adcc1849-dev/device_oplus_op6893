@@ -78,6 +78,7 @@ def inspect_key(role, raw_path, source_root):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source-root", required=True, type=Path)
+    parser.add_argument("--board-config", required=True, type=Path)
     parser.add_argument("--key", action="append", default=[], metavar="ROLE=PATH")
     args = parser.parse_args()
 
@@ -85,6 +86,21 @@ def main():
     if not source_root.is_dir():
         print("[BLOCKER] source root is not a directory")
         return 2
+
+    board_config = args.board_config
+    if not board_config.is_absolute():
+        board_config = source_root / board_config
+    try:
+        make_text = board_config.read_text(encoding="utf-8")
+    except OSError as error:
+        print(f"[BLOCKER] cannot read BoardConfig.mk ({error})")
+        return 2
+    logical = re.sub(r"\\\\\\n[ \\t]*", " ", make_text)
+    board_values = {}
+    for line in logical.splitlines():
+        match = re.match(r"^\\s*(BOARD_AVB_[A-Z0-9_]+)\\s*(?::=|=)\\s*(.*?)\\s*(?:#.*)?$", line)
+        if match:
+            board_values[match.group(1)] = match.group(2).strip()
 
     supplied = {}
     for item in args.key:
@@ -101,6 +117,33 @@ def main():
     if missing:
         print("[BLOCKER] missing AVB release key role(s): " + ", ".join(missing))
         return 1
+
+    board_roles = {
+        "top": ("BOARD_AVB_KEY_PATH", "BOARD_AVB_ALGORITHM", "SHA256_RSA4096"),
+        "recovery": ("BOARD_AVB_RECOVERY_KEY_PATH", "BOARD_AVB_RECOVERY_ALGORITHM", "SHA256_RSA2048"),
+        "vbmeta_system": ("BOARD_AVB_VBMETA_SYSTEM_KEY_PATH", "BOARD_AVB_VBMETA_SYSTEM_ALGORITHM", "SHA256_RSA2048"),
+        "vbmeta_vendor": ("BOARD_AVB_VBMETA_VENDOR_KEY_PATH", "BOARD_AVB_VBMETA_VENDOR_ALGORITHM", "SHA256_RSA2048"),
+    }
+    for role, raw_path in supplied.items():
+        path_variable, algorithm_variable, expected_algorithm = board_roles[role]
+        configured_path = board_values.get(path_variable)
+        configured_algorithm = board_values.get(algorithm_variable)
+        if not configured_path:
+            print(f"[BLOCKER] BoardConfig.mk does not define {path_variable}")
+            return 1
+        if configured_algorithm != expected_algorithm:
+            print(f"[BLOCKER] {algorithm_variable} must be {expected_algorithm}")
+            return 1
+        configured = Path(configured_path).expanduser()
+        if not configured.is_absolute():
+            configured = source_root / configured
+        try:
+            if configured.resolve(strict=True) != Path(raw_path).expanduser().resolve(strict=True):
+                print(f"[BLOCKER] {role}: supplied key path does not match {path_variable} in BoardConfig.mk")
+                return 1
+        except OSError:
+            print(f"[BLOCKER] {role}: configured or supplied key path cannot be resolved")
+            return 1
 
     identities = {}
     for role, raw_path in supplied.items():
