@@ -188,10 +188,23 @@ def main():
             blockers.append("target-files dynamic_partition_list is missing: "
                             + ", ".join(sorted(required_dynamic - dynamic_partitions)))
 
-    if "AetherLauncher.apk" not in apkcerts:
+    launcher_cert_line = next(
+        (line for line in apkcerts.splitlines() if 'name="AetherLauncher.apk"' in line), ""
+    )
+    if not launcher_cert_line:
         blockers.append("target-files APK certificate inventory does not include AetherLauncher.apk")
-    elif not re.search(r'name="AetherLauncher\.apk"[^\n]*certificate="platform"', apkcerts):
+    elif 'certificate="platform"' not in launcher_cert_line:
         blockers.append("AetherLauncher.apk is not recorded with the platform signing certificate")
+    else:
+        key_match = re.search(r'private_key="([^"]+)"', launcher_cert_line)
+        if not key_match:
+            blockers.append("AetherLauncher.apk platform certificate entry is missing its private_key provenance")
+        else:
+            key_path = key_match.group(1).lower()
+            if ("build/make/target/product/security" in key_path
+                    or "build/target/product/security" in key_path
+                    or "testkey" in key_path):
+                blockers.append("AetherLauncher.apk is configured with an AOSP test platform signing key")
 
     try:
         report = json.loads(args.device_validation_report.read_text(encoding="utf-8"))
