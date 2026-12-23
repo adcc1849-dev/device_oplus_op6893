@@ -148,6 +148,22 @@ jobs:
           print(f"Parsed {len(files)} permission and overlay XML files.")
           PY
 
+      - name: Verify userdata F2FS durability policy
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          fstab = Path("rootdir/etc/fstab.mt6893").read_text()
+          userdata = next((line for line in fstab.splitlines()
+                           if "/dev/block/by-name/userdata" in line), None)
+          assert userdata, "userdata fstab entry missing"
+          assert "fsync_mode=posix" in userdata, "userdata must use POSIX fsync semantics"
+          assert "fsync_mode=nobarrier" not in userdata, "userdata must not suppress flushes"
+          assert "fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt" in userdata
+          assert "fsverity" in userdata
+          print("userdata encryption, fs-verity and POSIX fsync policy verified.")
+          PY
+
       - name: Verify AETHER product registration
         run: |
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
