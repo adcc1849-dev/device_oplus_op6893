@@ -124,14 +124,17 @@ def read_inventory(path):
             names.add(token)
     return names, "text", None
 
-def read_board_sizes(path):
-    text = Path(path).read_text(encoding="utf-8")
-    logical = re.sub(r"\\\n[ \t]*", " ", text)
+def read_board_sizes(*paths):
     values = {}
-    for line in logical.splitlines():
-        match = re.match(r"^\s*((?:BOARD_[A-Z0-9_]+)|AB_OTA_UPDATER)\s*(?::=|=)\s*(.*?)\s*(?:#.*)?$", line)
-        if match:
-            values[match.group(1)] = match.group(2).strip()
+    for path in paths:
+        if path is None:
+            continue
+        text = Path(path).read_text(encoding="utf-8")
+        logical = re.sub(r"\\\n[ \t]*", " ", text)
+        for line in logical.splitlines():
+            match = re.match(r"^\s*((?:BOARD_[A-Z0-9_]+)|AB_OTA_UPDATER)\s*(?::=|=)\s*(.*?)\s*(?:#.*)?$", line)
+            if match:
+                values[match.group(1)] = match.group(2).strip()
     return values
 
 
@@ -188,6 +191,7 @@ def main():
     parser.add_argument("fstab", type=Path)
     parser.add_argument("--partition-inventory", type=Path)
     parser.add_argument("--board-config", type=Path)
+    parser.add_argument("--device-config", type=Path)
     parser.add_argument("--fastboot-evidence", type=Path)
     parser.add_argument("--lpdump-evidence", type=Path)
     parser.add_argument("--release", action="store_true")
@@ -232,12 +236,12 @@ def main():
     if args.release and inventory_format != "json":
         print("[BLOCKER] release mode requires a verified JSON inventory from a fastboot/lpdump capture")
         blockers += 1
-    if args.release and args.board_config is None:
-        print("[BLOCKER] release mode requires BoardConfig.mk for partition-size comparison")
+    if args.release and (args.board_config is None or args.device_config is None):
+        print("[BLOCKER] release mode requires BoardConfig.mk and device.mk for partition-size and OTA-mode comparison")
         blockers += 1
-    if args.board_config is not None:
+    if args.board_config is not None or args.device_config is not None:
         try:
-            board_sizes = read_board_sizes(args.board_config)
+            board_sizes = read_board_sizes(args.board_config, args.device_config)
         except OSError as error:
             print(f"[BLOCKER] cannot read BoardConfig.mk: {error}")
             blockers += 1
