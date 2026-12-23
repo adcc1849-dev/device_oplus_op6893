@@ -482,24 +482,56 @@ public final class HomeActivity extends Activity {
         return tile;
     }
 
+    private List<String> getDockPackages() {
+        SharedPreferences preferences = getSharedPreferences("aether_home", MODE_PRIVATE);
+        String storedOrder = preferences.getString("dock_apps_order", "");
+        List<String> ordered = new ArrayList<>();
+        if (!storedOrder.isEmpty()) {
+            for (String packageName : storedOrder.split("\\|")) {
+                if (!packageName.isEmpty() && !ordered.contains(packageName)) {
+                    ordered.add(packageName);
+                }
+            }
+        } else {
+            ordered.addAll(preferences.getStringSet("dock_apps", Collections.emptySet()));
+            Collections.sort(ordered);
+        }
+        return ordered;
+    }
+
+    private void saveDockPackages(List<String> packages) {
+        getSharedPreferences("aether_home", MODE_PRIVATE).edit()
+                .putString("dock_apps_order", String.join("|", packages))
+                .putStringSet("dock_apps", new HashSet<>(packages))
+                .apply();
+    }
+
     private void showPinOptions(AppEntry app) {
-        Set<String> pinned = new HashSet<>(getSharedPreferences("aether_home", MODE_PRIVATE)
-                .getStringSet("dock_apps", Collections.emptySet()));
-        boolean isPinned = pinned.contains(app.packageName);
-        String action = isPinned ? "Remove from dock" : "Add to dock";
+        List<String> pinned = getDockPackages();
+        int currentIndex = pinned.indexOf(app.packageName);
+        boolean isPinned = currentIndex >= 0;
+        String[] options = isPinned
+                ? new String[]{"Remove from dock", "Move left", "Move right"}
+                : new String[]{"Add to dock"};
         new AlertDialog.Builder(this)
                 .setTitle(app.label)
-                .setItems(new String[]{action}, (dialog, which) -> {
-                    if (isPinned) {
-                        pinned.remove(app.packageName);
-                    } else if (pinned.size() < 4) {
+                .setItems(options, (dialog, which) -> {
+                    if (!isPinned) {
+                        if (pinned.size() >= 4) {
+                            Toast.makeText(this, "The dock holds up to four apps", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
                         pinned.add(app.packageName);
+                    } else if (which == 0) {
+                        pinned.remove(app.packageName);
+                    } else if (which == 1 && currentIndex > 0) {
+                        Collections.swap(pinned, currentIndex, currentIndex - 1);
+                    } else if (which == 2 && currentIndex < pinned.size() - 1) {
+                        Collections.swap(pinned, currentIndex, currentIndex + 1);
                     } else {
-                        Toast.makeText(this, "The dock holds up to four apps", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    getSharedPreferences("aether_home", MODE_PRIVATE).edit()
-                            .putStringSet("dock_apps", pinned).apply();
+                    saveDockPackages(pinned);
                     renderDock();
                 })
                 .setNegativeButton("Cancel", null)
@@ -509,19 +541,13 @@ public final class HomeActivity extends Activity {
     private void renderDock() {
         if (dock == null) return;
         dock.removeAllViews();
-        Set<String> pinned = new HashSet<>(getSharedPreferences("aether_home", MODE_PRIVATE)
-                .getStringSet("dock_apps", Collections.emptySet()));
+        List<String> pinned = getDockPackages();
         Set<String> available = new HashSet<>();
         for (AppEntry app : apps) available.add(app.packageName);
         boolean pruned = pinned.removeIf(packageName -> !available.contains(packageName));
-        if (pruned) {
-            getSharedPreferences("aether_home", MODE_PRIVATE).edit()
-                    .putStringSet("dock_apps", pinned).apply();
-        }
-        List<String> orderedPackages = new ArrayList<>(pinned);
-        Collections.sort(orderedPackages);
+        if (pruned) saveDockPackages(pinned);
         int count = 0;
-        for (String packageName : orderedPackages) {
+        for (String packageName : pinned) {
             for (AppEntry app : apps) {
                 if (!packageName.equals(app.packageName)) continue;
                 ImageView icon = new ImageView(this);
