@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit hard-coded recovery/OTA image writes against source and device evidence."""
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -45,6 +46,16 @@ def read_inventory(path):
             raise ValueError("partition inventory is missing required direct partitions")
         if not required_logical.issubset(set(logical)):
             raise ValueError("partition inventory is missing required logical partitions")
+        if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
+                   for name in list(direct) + list(logical)):
+            raise ValueError("partition inventory contains invalid partition names")
+        sizes = data.get("partition_sizes_bytes")
+        if not isinstance(sizes, dict):
+            raise ValueError("partition inventory partition_sizes_bytes must be an object")
+        for name in ("dtbo", "vbmeta", "vbmeta_system", "vbmeta_vendor"):
+            size = sizes.get(name)
+            if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
+                raise ValueError(f"partition inventory is missing a positive byte size for {name}")
         evidence = data.get("evidence_sha256", {})
         if not isinstance(evidence, dict) or any(
             not isinstance(evidence.get(key), str)
@@ -52,6 +63,18 @@ def read_inventory(path):
             for key in ("fastboot_getvar_all", "lpdump")
         ):
             raise ValueError("partition inventory evidence_sha256 must contain valid fastboot and lpdump digests")
+        captured = data.get("captured_at_utc")
+        if not isinstance(captured, str):
+            raise ValueError("partition inventory captured_at_utc is missing")
+        try:
+            captured_at = datetime.datetime.fromisoformat(captured.replace("Z", "+00:00"))
+        except ValueError as error:
+            raise ValueError("partition inventory captured_at_utc must be ISO-8601") from error
+        if captured_at.tzinfo is None:
+            raise ValueError("partition inventory captured_at_utc must include a timezone")
+        age = datetime.datetime.now(datetime.timezone.utc) - captured_at.astimezone(datetime.timezone.utc)
+        if age.total_seconds() < 0 or age.days > 30:
+            raise ValueError("partition inventory must be captured within the last 30 days")
         return names, "json"
 
     names = set()
