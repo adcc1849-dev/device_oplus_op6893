@@ -70,6 +70,7 @@ grep -Fq "No Google hotword enrollment components or permission grants are copie
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
 grep -Fq 'AETHER_KERNEL_SOURCE_REVISION :=' "$TEST_DEVICE_DIR/BoardConfig.mk"
 grep -Fq 'kernel_args+=(--expected-kernel-commit "$kernel_revision")' "$TEST_DEVICE_DIR/tools/aether-preflight.sh"
+grep -Fq '"$DEVICE_DIR/BoardConfig.mk"' "$TEST_DEVICE_DIR/tools/aether-preflight.sh"
 if [[ "$(grep -c 'camera_args+=(--runtime-test-report' "$TEST_DEVICE_DIR/tools/aether-preflight.sh")" -ne 1 ]]; then
     echo "Camera release preflight must pass exactly one runtime report" >&2
     exit 1
