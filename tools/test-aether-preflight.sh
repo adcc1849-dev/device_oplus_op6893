@@ -28,11 +28,21 @@ for entry in entries:
     os.makedirs(os.path.join(sys.argv[2], entry["target_path"]), exist_ok=True)
 PY
 
-TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh"
+OUTPUT="$(TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh")"
+printf '%s\\n' "$OUTPUT"
+
+grep -Fq "AVB flags 3 disable verification and hashtree" <<< "$OUTPUT"
+grep -Fq "AOSP test AVB private key path is still configured" <<< "$OUTPUT"
 
 if TARGET_PRODUCT=wrong_product bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
     echo "Preflight unexpectedly accepted an incorrect TARGET_PRODUCT" >&2
     exit 1
 fi
 
-echo "Preflight positive and negative tests passed."
+rm "$TMP_ROOT/vendor/oplus/op6893/op6893-vendor.mk"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted a missing vendor dependency" >&2
+    exit 1
+fi
+
+echo "Preflight positive, warning, and negative tests passed."
