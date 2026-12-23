@@ -46,6 +46,8 @@ def read_inventory(path):
         current_slot = str(data.get("current_slot", "")).lower()
         if current_slot not in {"none", "n/a", "not-applicable"}:
             raise ValueError("partition inventory must explicitly confirm no A/B current slot for the current recovery-OTA configuration")
+        if data.get("slot_topology") != "a-only":
+            raise ValueError("partition inventory must confirm A-only partition topology")
         if data.get("release_ready") is not True:
             raise ValueError("partition inventory release_ready must be true")
         direct = data.get("direct_partitions")
@@ -181,7 +183,7 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
         errors.append("bootloader secure state does not match raw fastboot evidence")
     if variables.get("is-userspace") != inventory.get("fastboot_is_userspace"):
         errors.append("fastboot mode does not match raw fastboot evidence")
-    if variables.get("current-slot") != inventory.get("current_slot"):
+    if (variables.get("current-slot") or "none") != inventory.get("current_slot"):
         errors.append("current-slot state does not match raw fastboot evidence")
     return errors
 
