@@ -28,6 +28,20 @@ EOF
 mkdir -p "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init"
 printf '    chmod 0666 /data/vendor/camera_update/reservetuningbin0\n' > "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/init/init.camera_update.rc"
 : > "$TMP_ROOT/kernel/oplus/mt6893/Makefile"
+cat > "$TMP_ROOT/kernel/oplus/mt6893/Makefile" <<'EOF'
+VERSION = 4
+PATCHLEVEL = 19
+SUBLEVEL = 325
+EOF
+mkdir -p "$TMP_ROOT/kernel/oplus/mt6893/arch/arm64/configs"
+cat > "$TMP_ROOT/kernel/oplus/mt6893/arch/arm64/configs/mt6893_defconfig" <<'EOF'
+CONFIG_RANDOMIZE_BASE=y
+CONFIG_PANIC_ON_OOPS=y
+CONFIG_SECURITY=y
+CONFIG_SECURITY_SELINUX=y
+CONFIG_SECURITY_SELINUX_DEVELOP=y
+CONFIG_ZRAM=y
+EOF
 
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT" <<'PY'
 import json
@@ -50,6 +64,7 @@ grep -Fq "AOSP test AVB private key path is still configured" <<< "$OUTPUT"
 grep -Fq "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem" <<< "$OUTPUT"
 grep -Fq "OTA releasetools writes boot-chain images unconditionally" <<< "$OUTPUT"
 grep -Fq "Vendor SPL is pinned to 2025-07-05" <<< "$OUTPUT"
+grep -Fq "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required" <<< "$OUTPUT"
 grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
 
