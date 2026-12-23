@@ -91,6 +91,7 @@ def main():
     sizes, variables = parse_fastboot(args.fastboot)
     logical, block_devices = parse_lpdump(args.lpdump)
     direct = set(sizes) | block_devices
+    invalid_sizes = sorted(name for name, size in sizes.items() if size <= 0)
     missing_direct = sorted(REQUIRED_DIRECT - direct)
     missing_logical = sorted(REQUIRED_LOGICAL - logical)
     blockers = []
@@ -105,6 +106,8 @@ def main():
         blockers.append("bootloader does not report secure=yes")
     if variables.get("is-userspace", "").lower() not in {"no", "false", "0"}:
         blockers.append("fastboot evidence must come from bootloader fastboot (is-userspace=no), not fastbootd")
+    if invalid_sizes:
+        blockers.append("partition sizes must be positive for: " + ", ".join(invalid_sizes))
     if missing_direct:
         blockers.append("missing direct partitions: " + ", ".join(missing_direct))
     if missing_logical:
