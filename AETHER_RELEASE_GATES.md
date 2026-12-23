@@ -96,6 +96,11 @@ AOSP references:
 - [FCM lifecycle](https://source.android.com/docs/core/architecture/vintf/fcm): maps FCM 6 to Android 12 and lists Android 16's supported FCM versions.
 - [VINTF match rules](https://source.android.com/docs/core/architecture/vintf/match-rules): requires the device manifest target FCM level to match the corresponding framework matrix level.
 
+### 7. ZRAM writeback capability
+- The MT6893 kernel `mt6893_defconfig` currently enables `CONFIG_ZRAM=y` but does not enable `CONFIG_ZRAM_WRITEBACK`; the kernel's ZRAM Kconfig defaults writeback to disabled.
+- The platform overlay therefore disables `config_zramWriteback`, and the ZRAM fstab entry does not reserve a backing-store allocation. Do not re-enable writeback unless the shipped kernel config and runtime sysfs interface both prove support.
+- Source reference: `Evolution-X-Devices/kernel_oplus_mt6893`, branch `bka`, files `arch/arm64/configs/mt6893_defconfig` and `drivers/block/zram/Kconfig`.
+
 ## Required build validation
 
 Run from a correctly initialized Android build environment after all manifest dependencies are synced:
