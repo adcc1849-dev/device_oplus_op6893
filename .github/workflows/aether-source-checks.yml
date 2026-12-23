@@ -305,6 +305,43 @@ jobs:
           print("No private signing material found in candidate key files.")
           PY
 
+      - name: Validate AVB release key custody checker
+        run: |
+          python3 -m py_compile tools/aether-avb-key-custody.py
+          temp_keys="$(mktemp -d)"
+          inside_key="ci-avb-private-test.pem"
+          trap 'rm -rf "$temp_keys"; rm -f "$inside_key"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$temp_keys/top.pem" 2>/dev/null
+          for role in recovery vbmeta_system vbmeta_vendor; do
+            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$temp_keys/$role.pem" 2>/dev/null
+          done
+          chmod 600 "$temp_keys"/*.pem
+          key_args=(
+            --key "top=$temp_keys/top.pem"
+            --key "recovery=$temp_keys/recovery.pem"
+            --key "vbmeta_system=$temp_keys/vbmeta_system.pem"
+            --key "vbmeta_vendor=$temp_keys/vbmeta_vendor.pem"
+          )
+          python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"
+          chmod 644 "$temp_keys/top.pem"
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${key_args[@]}"; then
+            echo "AVB key custody checker unexpectedly accepted a world-readable key" >&2
+            exit 1
+          fi
+          chmod 600 "$temp_keys/top.pem"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$inside_key" 2>/dev/null
+          chmod 600 "$inside_key"
+          bad_args=(
+            --key "top=$PWD/$inside_key"
+            --key "recovery=$temp_keys/recovery.pem"
+            --key "vbmeta_system=$temp_keys/vbmeta_system.pem"
+            --key "vbmeta_vendor=$temp_keys/vbmeta_vendor.pem"
+          )
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" "${bad_args[@]}"; then
+            echo "AVB key custody checker unexpectedly accepted a key inside the source tree" >&2
+            exit 1
+          fi
+
       - name: Validate recovery and OTA partition audit
         run: |
           python3 -m py_compile tools/aether-ota-partition-audit.py
