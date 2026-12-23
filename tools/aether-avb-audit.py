@@ -36,6 +36,13 @@ def main():
             blockers.append(f"{key} uses an AOSP test key")
     if not values.get("BOARD_AVB_KEY_PATH"):
         blockers.append("BOARD_AVB_KEY_PATH is unset; platform may use its test-key fallback")
+    for prefix in ("", "RECOVERY_", "VBMETA_SYSTEM_", "VBMETA_VENDOR_"):
+        index_key = "BOARD_AVB_" + prefix + "ROLLBACK_INDEX"
+        location_key = "BOARD_AVB_" + prefix + "ROLLBACK_INDEX_LOCATION"
+        for key in (index_key, location_key):
+            value = values.get(key, "")
+            if not value.isdigit():
+                blockers.append(f"{key} must be explicitly configured as a literal non-negative integer")
     locations = {}
     for key, value in values.items():
         if key.endswith("_ROLLBACK_INDEX_LOCATION"):
