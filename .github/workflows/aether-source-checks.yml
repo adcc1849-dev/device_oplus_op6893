@@ -174,9 +174,15 @@ jobs:
       - name: Audit world-writable MT6893 init interfaces
         run: |
           python3 tools/aether-dac-audit.py rootdir/etc/init.mt6893.rc
-          # Prove that an unreviewed world-writable path is rejected.
+          # The vendor camera-update init intentionally creates a high-risk
+          # writable surface; recognize it but never call it secure.
+          camera_init="$(mktemp)"
           tmp_init="$(mktemp)"
-          trap 'rm -f "$tmp_init"' EXIT
+          trap 'rm -f "$camera_init" "$tmp_init"' EXIT
+          printf '    chmod 0666 /data/vendor/camera_update/reservetuningbin0\n' > "$camera_init"
+          python3 tools/aether-dac-audit.py rootdir/etc/init.mt6893.rc "$camera_init" | tee dac-camera-audit.txt
+          grep -Fq 'Vendor camera-update init exposes 1 world-writable tuning files' dac-camera-audit.txt
+          # Prove that an unreviewed world-writable path is rejected.
           cp rootdir/etc/init.mt6893.rc "$tmp_init"
           printf '\n    chmod 0666 /dev/aether_unreviewed\n' >> "$tmp_init"
           if python3 tools/aether-dac-audit.py "$tmp_init"; then
