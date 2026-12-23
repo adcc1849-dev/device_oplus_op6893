@@ -333,6 +333,11 @@ jobs:
           BOARD_AVB_VBMETA_VENDOR_ALGORITHM := SHA256_RSA2048
           EOF
           python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/BoardConfig.mk" "${key_args[@]}"
+          sed "s#BOARD_AVB_KEY_PATH := .*#BOARD_AVB_KEY_PATH := $temp_keys/vbmeta_system.pem#" "$temp_keys/BoardConfig.mk" > "$temp_keys/mismatch_BoardConfig.mk"
+          if python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/mismatch_BoardConfig.mk" "${key_args[@]}"; then
+            echo "AVB key custody checker unexpectedly accepted a supplied key that differs from BoardConfig" >&2
+            exit 1
+          fi
           chmod 644 "$temp_keys/top.pem"
           if python3 tools/aether-avb-key-custody.py --source-root "$PWD" --board-config "$temp_keys/BoardConfig.mk" "${key_args[@]}"; then
             echo "AVB key custody checker unexpectedly accepted a world-readable key" >&2
