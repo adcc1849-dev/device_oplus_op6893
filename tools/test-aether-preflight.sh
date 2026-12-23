@@ -282,4 +282,31 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
     exit 1
 fi
 
+
+# Device-specific display calibration and UDFPS geometry must remain coherent.
+python3 - "$TEST_DEVICE_DIR/rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+
+def values(tag, name):
+    node = root.find(f"{tag}[@name='{name}']")
+    assert node is not None, f"Missing {name}"
+    return [float(item.text) for item in node.findall("item")]
+
+lux = values("integer-array", "config_autoBrightnessLevels")
+nits = values("array", "config_autoBrightnessDisplayValuesNits")
+backlight = values("integer-array", "config_screenBrightnessBacklight")
+panel_nits = values("array", "config_screenBrightnessNits")
+udfps = values("integer-array", "config_udfps_sensor_props")
+assert len(nits) == len(lux) + 1
+assert all(a < b for a, b in zip(lux, lux[1:]))
+assert all(a <= b for a, b in zip(nits, nits[1:]))
+assert len(backlight) == len(panel_nits) == 2
+assert all(a < b for a, b in zip(backlight, backlight[1:]))
+assert all(a < b for a, b in zip(panel_nits, panel_nits[1:]))
+assert len(udfps) == 3 and udfps[2] > 0
+assert 0 <= udfps[0] < 1080 and 0 <= udfps[1] < 2400
+PY
+
 echo "Preflight positive, warning, and negative tests passed."
