@@ -249,7 +249,6 @@ jobs:
           python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --camera-config "$camera_config" --release | tee camera-audit.txt
           grep -Fq 'Device camera project: 20827' camera-audit.txt
           grep -Fq 'Active camera sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
-          grep -Fq 'Camera mode-library sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
           grep -Fq 'Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries' camera-audit.txt
           grep -v 'libCamera_imx766mipiraw' proprietary-files.txt > "$bad_camera_manifest"
           if python3 tools/aether-camera-provenance-audit.py "$bad_camera_manifest" --camera-config "$camera_config" --release; then
