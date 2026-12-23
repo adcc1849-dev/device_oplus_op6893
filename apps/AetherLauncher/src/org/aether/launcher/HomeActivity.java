@@ -211,7 +211,7 @@ public final class HomeActivity extends Activity {
         HorizontalScrollView categoryScroll = new HorizontalScrollView(this);
         categoryScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout.LayoutParams categoryScrollParams =
-                new LinearLayout.LayoutParams(-1, dp(44));
+                new LinearLayout.LayoutParams(-1, dp(52));
         categoryScrollParams.topMargin = dp(8);
         root.addView(categoryScroll, categoryScrollParams);
         categoryBar = new LinearLayout(this);
@@ -416,7 +416,7 @@ public final class HomeActivity extends Activity {
         if (!selected) background.setStroke(dp(1), Color.rgb(229, 231, 240));
         chip.setBackground(background);
         LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(-2, dp(34));
+                new LinearLayout.LayoutParams(-2, dp(48));
         params.rightMargin = dp(7);
         categoryBar.addView(chip, params);
         chip.setOnClickListener(view -> {
