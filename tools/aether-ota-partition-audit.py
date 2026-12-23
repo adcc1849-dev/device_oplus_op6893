@@ -11,10 +11,10 @@ import sys
 from pathlib import Path
 
 WRITE_RE = re.compile(
-    r'AddImage\\s*\\(\\s*info\\s*,\\s*"([^"]+)"\\s*,\\s*"([^"]+)"\\s*,\\s*incremental\\s*\\)'
+    r'AddImage\s*\(\s*info\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*incremental\s*\)'
 )
 BY_NAME_RE = re.compile(r"/dev/block/by-name/([A-Za-z0-9_]+)")
-AVB_RE = re.compile(r"\\bavb(?:=([A-Za-z0-9_]+))?\\b")
+AVB_RE = re.compile(r"\bavb(?:=([A-Za-z0-9_]+))?\b")
 
 
 def read_inventory(path):
