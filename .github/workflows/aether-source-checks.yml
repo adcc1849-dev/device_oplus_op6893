@@ -477,6 +477,7 @@ jobs:
           (bootloader) product: oplus6893
           (bootloader) unlocked: yes
           (bootloader) secure: yes
+          (bootloader) current-slot: none
           (bootloader) is-userspace: no
           (bootloader) version-bootloader: test-bootloader
           (bootloader) partition-size:boot: 0x02000000
@@ -605,6 +606,20 @@ jobs:
             --fastboot "$temp/fastbootd.txt" --lpdump "$temp/lpdump.txt" \
             --output "$temp/fastbootd_inventory.json"; then
             echo "Partition capture unexpectedly accepted fastbootd metadata" >&2
+            exit 1
+          fi
+          sed 's/current-slot: none/current-slot: a/' "$temp/fastboot.txt" > "$temp/ab_fastboot.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/ab_fastboot.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/ab_inventory.json"; then
+            echo "Partition capture unexpectedly accepted A/B slot evidence with non-A/B OTA config" >&2
+            exit 1
+          fi
+          sed '/current-slot: none/d' "$temp/fastboot.txt" > "$temp/no_slot_fastboot.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/no_slot_fastboot.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/no_slot_inventory.json"; then
+            echo "Partition capture unexpectedly accepted missing slot evidence" >&2
             exit 1
           fi
 
