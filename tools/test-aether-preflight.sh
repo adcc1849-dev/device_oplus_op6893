@@ -69,6 +69,12 @@ grep -Fq "Kernel hardening was inspected; exact CVE, vendor-module and firmware 
 grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
 
+# A unified release preflight must fail closed without exact device/kernel evidence.
+RELEASE_OUTPUT="$(TARGET_PRODUCT=aether_op6893 AETHER_RELEASE=1 AETHER_AVB_RELEASE=1 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" 2>&1 || true)"
+grep -Fq "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE" <<< "$RELEASE_OUTPUT"
+grep -Fq "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY" <<< "$RELEASE_OUTPUT"
+
+
 # Launcher3 must expose exactly three AETHER home-grid choices.
 python3 - "$TEST_DEVICE_DIR/rro_overlays/Launcher3DeviceOverlay/res/xml/device_profiles.xml" <<'PY'
 import sys
