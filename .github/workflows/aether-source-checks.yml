@@ -48,6 +48,11 @@ jobs:
           fi
           cat actual-kernel-audit.txt
 
+      - name: Test camera compatibility evidence validation
+        run: |
+          python3 -m py_compile tools/aether-camera-provenance-audit.py tools/test-aether-camera-provenance-audit.py
+          python3 tools/test-aether-camera-provenance-audit.py
+
       - name: Test CVE inventory evidence validation
         run: |
           python3 -m py_compile tools/aether-kernel-firmware-audit.py tools/test-aether-kernel-firmware-audit.py
