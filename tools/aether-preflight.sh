@@ -398,8 +398,18 @@ if command -v python3 >/dev/null 2>&1; then
     if [ "$RELEASE_MODE" = "1" ]; then
         if [ -z "${AETHER_OTA_PARTITION_INVENTORY:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY"
+        elif [ -z "${AETHER_FASTBOOT_EVIDENCE:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_FASTBOOT_EVIDENCE"
+        elif [ -z "${AETHER_LPDUMP_EVIDENCE:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_LPDUMP_EVIDENCE"
         else
-            ota_args+=(--partition-inventory "$AETHER_OTA_PARTITION_INVENTORY" --board-config "$DEVICE_DIR/BoardConfig.mk" --release)
+            ota_args+=(
+                --partition-inventory "$AETHER_OTA_PARTITION_INVENTORY"
+                --board-config "$DEVICE_DIR/BoardConfig.mk"
+                --fastboot-evidence "$AETHER_FASTBOOT_EVIDENCE"
+                --lpdump-evidence "$AETHER_LPDUMP_EVIDENCE"
+                --release
+            )
             ota_release_audit=1
         fi
     fi
