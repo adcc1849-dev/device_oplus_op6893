@@ -66,6 +66,8 @@ expected = {
 }
 for name, value in expected.items():
     assert values.get(name) == value, f"{name}: expected {value}, got {values.get(name)}"
+mask = values.get("config_icon_mask", "")
+assert mask.startswith("M 50 0 C") and "L 100 75" in mask and "L 0 25" in mask, "AETHER squircle adaptive-icon mask missing or malformed"
 PY
 grep -Fq "Platform su integration is explicitly disabled" <<< "$OUTPUT"
 grep -Fq "userdata F2FS fsync policy is POSIX" <<< "$OUTPUT"
