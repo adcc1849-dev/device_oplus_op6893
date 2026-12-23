@@ -108,13 +108,17 @@ def validate_compatibility_evidence(path, runtime_report_path, config_path, mani
         for test in RUNTIME_TESTS:
             if tests.get(test) != "passed":
                 errors.append(f"camera runtime test {test} is not marked passed")
-    try:
-        reviewed = date.fromisoformat(evidence.get("reviewed_on", ""))
-        age_days = (date.today() - reviewed).days
-        if age_days < 0 or age_days > 180:
-            errors.append("camera compatibility evidence review must not be future-dated or older than 180 days")
-    except (TypeError, ValueError):
-        errors.append("camera compatibility evidence reviewed_on must be an ISO date")
+    reviewed_on = evidence.get("reviewed_on")
+    if not isinstance(reviewed_on, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", reviewed_on):
+        errors.append("camera compatibility evidence reviewed_on must use YYYY-MM-DD format")
+    else:
+        try:
+            reviewed = date.fromisoformat(reviewed_on)
+            age_days = (date.today() - reviewed).days
+            if age_days < 0 or age_days > 180:
+                errors.append("camera compatibility evidence review must not be future-dated or older than 180 days")
+        except ValueError:
+            errors.append("camera compatibility evidence reviewed_on must use YYYY-MM-DD format")
     compatibility_reference = evidence.get("compatibility_reference")
     if compatibility_reference is not None and (
         not isinstance(compatibility_reference, str)
