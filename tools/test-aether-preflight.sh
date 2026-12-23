@@ -32,6 +32,8 @@ PY
 OUTPUT="$(TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh")"
 printf '%s\n' "$OUTPUT"
 
+grep -Fq "Camera blob provenance was inspected; unmapped project IDs remain release blockers" <<< "$OUTPUT"
+grep -Fq "project 20615" <<< "$OUTPUT"
 grep -Fq "AVB flags 3 disable verification and hashtree" <<< "$OUTPUT"
 grep -Fq "AOSP test AVB private key path is still configured" <<< "$OUTPUT"
 grep -Fq "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem" <<< "$OUTPUT"
