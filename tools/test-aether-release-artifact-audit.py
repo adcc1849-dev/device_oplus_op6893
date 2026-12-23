@@ -30,6 +30,16 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def rewrite_member(path, member, content):
+    replacement = path.with_suffix(".rewrite.zip")
+    with zipfile.ZipFile(path, "r") as source, zipfile.ZipFile(
+            replacement, "w", compression=zipfile.ZIP_DEFLATED) as output:
+        for info in source.infolist():
+            data = content.encode("utf-8") if info.filename == member else source.read(info.filename)
+            output.writestr(info.filename, data)
+    replacement.replace(path)
+
+
 def invoke(target, build_log, report):
     return subprocess.run(
         [sys.executable, str(AUDIT), "--target-files", str(target),
@@ -92,6 +102,18 @@ def main():
         result = invoke(target, build_log, report)
         if result.returncode == 0 or "target_files_sha256 does not match" not in result.stdout:
             raise SystemExit("target-files hash mismatch was not rejected")
+
+        # The launcher must not inherit the AOSP test platform signing key.
+        target, build_log, report, report_data = fixture(root)
+        rewrite_member(
+            target, "META/apkcerts.txt",
+            'name="AetherLauncher.apk" certificate="platform" private_key="build/make/target/product/security/platform.pk8"\\n',
+        )
+        report_data["target_files_sha256"] = digest(target)
+        report.write_text(json.dumps(report_data, indent=2), encoding="utf-8")
+        result = invoke(target, build_log, report)
+        if result.returncode == 0 or "AOSP test platform signing key" not in result.stdout:
+            raise SystemExit("AetherLauncher AOSP test signing key was not rejected")
 
         # GMS payloads are forbidden even if the evidence hashes are updated.
         target, build_log, report, report_data = fixture(root)
