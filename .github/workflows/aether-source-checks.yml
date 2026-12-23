@@ -535,6 +535,19 @@ jobs:
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release
+          kernel_fixture_commit="$(git -C "$temp/kernel" rev-parse HEAD)"
+          printf '\\n# source changed after evidence capture\\n' >> "$temp/kernel/Makefile"
+          git -C "$temp/kernel" add Makefile
+          git -C "$temp/kernel" commit -qm "synthetic unreviewed kernel change"
+          if python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
+            echo "Kernel audit unexpectedly accepted evidence for a different source commit" >&2
+            exit 1
+          fi
+          git -C "$temp/kernel" reset --hard "$kernel_fixture_commit" >/dev/null
           python3 - "$temp/evidence.json" "$temp/no_cve_hash.json" <<'PY'
           import json
           import sys
