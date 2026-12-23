@@ -20,6 +20,7 @@ EXPECTED_OTA_IMAGES = {
     "vbmeta_system.img": "vbmeta_system",
     "vbmeta_vendor.img": "vbmeta_vendor",
 }
+EXPECTED_LOGICAL_MOUNTS = {"system", "system_ext", "vendor", "product", "odm"}
 
 
 
@@ -226,6 +227,18 @@ def main():
 
     declared = set(BY_NAME_RE.findall(fstab))
     avb_refs = {value for value in AVB_RE.findall(fstab) if value}
+    fstab_logical_sources = set()
+    has_default_avb = False
+    for raw in fstab.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split()
+        if fields and fields[0] in EXPECTED_LOGICAL_MOUNTS:
+            fstab_logical_sources.add(fields[0])
+        for avb_match in AVB_RE.finditer(line):
+            if not avb_match.group(1):
+                has_default_avb = True
     inventory = None
     inventory_format = None
     inventory_data = None
@@ -243,6 +256,24 @@ def main():
     if inventory_error:
         print(f"[BLOCKER] {inventory_error}")
         blockers += 1
+    if inventory is not None:
+        missing_mounts = EXPECTED_LOGICAL_MOUNTS - fstab_logical_sources
+        if missing_mounts:
+            print("[BLOCKER] fstab is missing logical partition mount sources: "
+                  + ", ".join(sorted(missing_mounts)))
+            blockers += 1
+        if not fstab_logical_sources.issubset(set(inventory_data.get("logical_partitions", []))):
+            print("[BLOCKER] fstab references logical partitions absent from device lpdump inventory")
+            blockers += 1
+        if not declared.issubset(inventory):
+            print("[BLOCKER] fstab by-name declarations include direct partitions absent from device inventory")
+            blockers += 1
+        required_avb_refs = set(avb_refs)
+        if has_default_avb:
+            required_avb_refs.add("vbmeta")
+        if not required_avb_refs.issubset(inventory):
+            print("[BLOCKER] fstab AVB chain references partitions absent from device inventory")
+            blockers += 1
     if args.release and inventory_format != "json":
         print("[BLOCKER] release mode requires a verified JSON inventory from a fastboot/lpdump capture")
         blockers += 1
