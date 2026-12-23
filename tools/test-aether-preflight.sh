@@ -85,6 +85,7 @@ fi
 mv "$TMP_ROOT/evolution.dependencies.valid" "$TEST_DEVICE_DIR/evolution.dependencies"
 
 # Path traversal in a dependency target must be rejected.
+cp "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT/evolution.dependencies.path-valid"
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
 import json
 import sys
@@ -99,6 +100,7 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
     echo "Preflight unexpectedly accepted a path-traversal target" >&2
     exit 1
 fi
+mv "$TMP_ROOT/evolution.dependencies.path-valid" "$TEST_DEVICE_DIR/evolution.dependencies"
 
 # A dependency symlink must not escape the Android source root.
 mkdir -p "$TMP_ROOT/outside"
