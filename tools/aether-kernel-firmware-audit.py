@@ -45,6 +45,76 @@ def parse_config(path):
     return values
 
 
+def validate_cve_inventory(path, expected_commit, kernel_source=None):
+    """Validate CVE dispositions; a matching file hash alone is not an assessment."""
+    errors = []
+    try:
+        inventory = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"CVE inventory cannot be read: {error}"]
+    if not isinstance(inventory, dict) or inventory.get("schema_version") != 1:
+        return ["CVE inventory schema_version must be 1"]
+    commit = inventory.get("kernel_commit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        errors.append("CVE inventory kernel_commit must be a full lowercase 40-character Git SHA")
+    elif expected_commit and commit != expected_commit.lower():
+        errors.append("CVE inventory kernel_commit does not match the pinned kernel source revision")
+    reviewed = inventory.get("reviewed_on")
+    try:
+        reviewed_date = datetime.date.fromisoformat(reviewed)
+        age = datetime.date.today() - reviewed_date
+        if age.days < 0 or age.days > 180:
+            errors.append("CVE inventory review must be current (not future-dated or older than 180 days)")
+    except (TypeError, ValueError):
+        errors.append("CVE inventory reviewed_on must be an ISO date")
+    entries = inventory.get("entries")
+    if not isinstance(entries, list) or not entries:
+        return errors + ["CVE inventory entries must be a non-empty array"]
+    seen = set()
+    allowed_status = {"fixed", "not_affected", "affected", "under_investigation"}
+    for index, entry in enumerate(entries):
+        prefix = f"CVE inventory entry {index}"
+        if not isinstance(entry, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        cve = entry.get("cve_id")
+        if not isinstance(cve, str) or not re.fullmatch(r"CVE-\\d{4}-\\d{4,}", cve):
+            errors.append(f"{prefix} has an invalid cve_id")
+        elif cve in seen:
+            errors.append(f"CVE inventory contains duplicate {cve}")
+        else:
+            seen.add(cve)
+        if entry.get("component") not in {"kernel", "vendor_module", "firmware"}:
+            errors.append(f"{prefix} component must be kernel, vendor_module or firmware")
+        status = entry.get("status")
+        if status not in allowed_status:
+            errors.append(f"{prefix} status is invalid")
+        elif status in {"affected", "under_investigation"}:
+            errors.append(f"{prefix} {cve or '<unknown>'} remains {status}")
+        assessment = entry.get("assessment")
+        if not isinstance(assessment, str) or len(assessment.strip()) < 20:
+            errors.append(f"{prefix} requires a substantive assessment (at least 20 characters)")
+        reference = entry.get("reference")
+        if not isinstance(reference, str) or not re.match(r"^https://", reference):
+            errors.append(f"{prefix} requires an HTTPS advisory or source reference")
+        if status == "fixed":
+            fix_commit = entry.get("fix_commit")
+            if not isinstance(fix_commit, str) or not re.fullmatch(r"[0-9a-f]{40}", fix_commit):
+                errors.append(f"{prefix} fixed disposition requires a full lowercase fix_commit")
+            elif entry.get("component") == "kernel" and kernel_source is not None:
+                try:
+                    subprocess.run(
+                        ["git", "-C", str(kernel_source), "merge-base", "--is-ancestor",
+                         fix_commit, "HEAD"],
+                        check=True, capture_output=True, text=True, timeout=15,
+                    )
+                except subprocess.CalledProcessError:
+                    errors.append(f"{prefix} kernel fix_commit is not an ancestor of the pinned kernel HEAD")
+                except (OSError, subprocess.TimeoutExpired) as error:
+                    errors.append(f"{prefix} could not verify kernel fix_commit ancestry: {error}")
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--defconfig", type=Path, required=True)
@@ -161,6 +231,15 @@ def main():
                 blockers.append(f"could not verify kernel source Git HEAD: {error}")
     elif args.release:
         blockers.append("release mode requires the exact kernel source checkout via --kernel-source")
+
+    if args.cve_inventory is not None:
+        expected_cve_commit = actual_kernel_commit or args.expected_kernel_commit
+        cve_errors = validate_cve_inventory(
+            args.cve_inventory, expected_cve_commit, args.kernel_source
+        )
+        blockers.extend(cve_errors)
+        if not cve_errors:
+            print("[PASS] CVE inventory contains current, unique and dispositioned assessments; kernel fixes are ancestry-checked.")
 
     evidence = None
     if args.security_evidence and args.security_evidence.is_file():
