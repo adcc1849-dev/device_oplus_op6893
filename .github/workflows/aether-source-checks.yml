@@ -461,24 +461,78 @@ jobs:
 
       - name: Validate recovery and OTA partition audit
         run: |
-          python3 -m py_compile tools/aether-ota-partition-audit.py
+          python3 -m py_compile tools/aether-ota-partition-audit.py tools/aether-capture-partition-inventory.py
           python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 | tee ota-audit.txt
           for partition in dtbo vbmeta vbmeta_system vbmeta_vendor; do
             grep -Fq "$partition" ota-audit.txt
           done
-          grep -Fq 'no device partition inventory supplied' ota-audit.txt
+          grep -Fq 'no verified device partition inventory supplied' ota-audit.txt
           if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --release; then
             echo "OTA audit unexpectedly passed without a device partition inventory" >&2
             exit 1
           fi
-          inventory="$(mktemp)"
-          bad_inventory="$(mktemp)"
-          trap 'rm -f "$inventory" "$bad_inventory"' EXIT
-          printf 'dtbo\nvbmeta\nvbmeta_system\nvbmeta_vendor\n' > "$inventory"
-          python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$inventory" --release
-          printf 'dtbo\nvbmeta\nvbmeta_system\n' > "$bad_inventory"
-          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$bad_inventory" --release; then
-            echo "OTA audit unexpectedly accepted a missing vbmeta_vendor partition" >&2
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          cat > "$temp/fastboot.txt" <<'EOF'
+          (bootloader) product: oplus6893
+          (bootloader) unlocked: yes
+          (bootloader) secure: yes
+          (bootloader) version-bootloader: test-bootloader
+          (bootloader) partition-size:boot: 0x02000000
+          (bootloader) partition-size:recovery: 0x08000000
+          (bootloader) partition-size:dtbo: 0x00800000
+          (bootloader) partition-size:vbmeta: 0x00100000
+          (bootloader) partition-size:vbmeta_system: 0x00100000
+          (bootloader) partition-size:vbmeta_vendor: 0x00100000
+          (bootloader) partition-size:userdata: 0x1b0000000
+          (bootloader) partition-size:metadata: 0x02000000
+          (bootloader) partition-size:misc: 0x00100000
+          EOF
+          cat > "$temp/lpdump.txt" <<'EOF'
+          Partition table:
+            Name: system
+            Name: system_ext
+            Name: vendor
+            Name: product
+            Name: odm
+          Group table:
+            Name: main
+          Block device table:
+            Partition name: super
+          EOF
+          python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/fastboot.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/inventory.json"
+          grep -Fq '"release_ready": true' "$temp/inventory.json"
+          python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/inventory.json" --release
+          python3 - "$temp/inventory.json" "$temp/bad_inventory.json" <<'PY'
+          import json
+          import sys
+          source, target = sys.argv[1:]
+          with open(source, encoding="utf-8") as stream:
+              data = json.load(stream)
+          data["direct_partitions"].remove("vbmeta_vendor")
+          data["release_ready"] = False
+          with open(target, "w", encoding="utf-8") as stream:
+              json.dump(data, stream)
+          PY
+          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/bad_inventory.json" --release; then
+            echo "OTA audit unexpectedly accepted an incomplete device inventory" >&2
+            exit 1
+          fi
+          printf 'dtbo\nvbmeta\nvbmeta_system\nvbmeta_vendor\n' > "$temp/legacy_inventory.txt"
+          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/legacy_inventory.txt" --release; then
+            echo "OTA audit unexpectedly accepted an unverified text inventory for release" >&2
+            exit 1
+          fi
+          sed 's/unlocked: yes/unlocked: no/' "$temp/fastboot.txt" > "$temp/locked_fastboot.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/locked_fastboot.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/locked_inventory.json"; then
+            echo "Partition capture unexpectedly accepted a locked bootloader" >&2
             exit 1
           fi
 
