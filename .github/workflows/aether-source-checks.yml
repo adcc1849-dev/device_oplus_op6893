@@ -1265,6 +1265,7 @@ jobs:
               assert required in settings_source, "Home settings source missing " + required
           assert '.remove("dock_apps")' not in settings_source
           assert '.remove("dock_apps_order")' not in settings_source
+          assert '.remove("app_grid_order")' in settings_source
           for required in ("queryIntentActivities", "ACTION_MAIN", "CATEGORY_LAUNCHER",
                            "startActivity(intent)", "onResume", "TextWatcher",
                            "showLayoutPicker", "SharedPreferences", "gridColumns",
@@ -1297,7 +1298,11 @@ jobs:
                            "app.packageName.toLowerCase(Locale.ROOT).contains(needle)",
                            "EditorInfo.IME_ACTION_SEARCH", "setOnEditorActionListener",
                            "hideSoftInputFromWindow", "Search installed apps",
-                           "Long-press an app to add it to your dock"):
+                           "Long-press an app to add it to your dock",
+                           "app_grid_order", "getGridPackages", "moveAppInGrid",
+                           "Move earlier in apps", "Move later in apps",
+                           "Collections.swap(order, index, target)",
+                           'putString("app_grid_order", String.join("|", order))'):
               assert required in source, "Launcher source missing " + required
           assert source.count("private void renderDock()") == 1
           assert source.count("private void showPinOptions(") == 1
