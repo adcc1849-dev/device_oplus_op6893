@@ -805,6 +805,36 @@ jobs:
             exit 1
           fi
 
+      - name: Compile AETHER Home Java against Android SDK APIs
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          platform_jar="$(find "$sdk_root/platforms" -maxdepth 2 -name android.jar -type f | sort -V | tail -n 1)"
+          if [[ -z "$platform_jar" ]]; then
+            echo "Android SDK platform android.jar is required for launcher Java compilation" >&2
+            exit 1
+          fi
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          mkdir -p "$temp/src/org/aether/launcher" "$temp/classes"
+          cat > "$temp/src/org/aether/launcher/R.java" <<'JAVA'
+          package org.aether.launcher;
+          public final class R {
+              public static final class string {
+                  public static final int search_hint = 1;
+                  public static final int empty_apps = 2;
+              }
+              public static final class drawable {
+                  public static final int ic_settings_24 = 3;
+              }
+          }
+          JAVA
+          javac -Xlint:all -classpath "$platform_jar" -d "$temp/classes" \
+            "$temp/src/org/aether/launcher/R.java" \
+            apps/AetherLauncher/src/org/aether/launcher/HomeActivity.java \
+            apps/AetherLauncher/src/org/aether/launcher/SettingsActivity.java
+          echo "AETHER Home Java sources compile against $platform_jar"
+
       - name: Validate AETHER Home launcher integration
         run: |
           grep -Fq 'PRODUCT_PACKAGES +=' aether_op6893.mk
