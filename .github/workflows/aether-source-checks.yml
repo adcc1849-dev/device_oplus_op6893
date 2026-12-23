@@ -237,7 +237,10 @@ jobs:
           camera_config="$(mktemp)"
           bad_camera_config="$(mktemp)"
           bad_camera_manifest="$(mktemp)"
-          trap 'rm -f "$camera_config" "$bad_camera_config" "$bad_camera_manifest"' EXIT
+          camera_evidence="$(mktemp)"
+          bad_camera_evidence="$(mktemp)"
+          bad_project_evidence="$(mktemp)"
+          trap 'rm -f "$camera_config" "$bad_camera_config" "$bad_camera_manifest" "$camera_evidence" "$bad_camera_evidence" "$bad_project_evidence"' EXIT
           cat > "$camera_config" <<'EOF'
           [ProjectInfo]
               Project = 20827
@@ -246,17 +249,88 @@ jobs:
           sensorIdx[2] = 0xF355; IMX355; 0.91
           sensorIdx[3] = 0xF2e0; GCO2M1B; 0.91
           EOF
-          python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --camera-config "$camera_config" --release | tee camera-audit.txt
+          python3 - "$camera_config" proprietary-files.txt "$camera_evidence" <<'PY'
+          import hashlib
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          config_path, manifest_path, output_path = map(Path, sys.argv[1:])
+          config = config_path.read_text(encoding="utf-8")
+          manifest = manifest_path.read_text(encoding="utf-8").splitlines()
+          project = re.search(r"(?im)^\s*Project\s*=\s*(20\d{3})\s*$", config).group(1)
+          aliases = {"gco2m1b": "gc02m1b"}
+          active = sorted({aliases.get(x.lower(), x.lower()) for x in
+                           re.findall(r"(?im)^\s*sensorIdx\[\d+\]\s*=\s*0x[0-9a-f]+\s*;\s*([A-Z0-9]+)\s*;", config)})
+          mode_projects = {}
+          mode_re = re.compile(r"^odm/lib64/libCamera_([a-z0-9]+)mipi(?:raw|mono)(20\d{3})_", re.I)
+          for line in manifest:
+              path = line.split("|", 1)[0].strip()
+              match = mode_re.match(path)
+              if match:
+                  sensor = aliases.get(match.group(1).lower(), match.group(1).lower())
+                  mode_projects.setdefault(sensor, set()).add(match.group(2))
+          digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          evidence = {
+              "schema_version": 1,
+              "device_codename": "denniz",
+              "device_project_id": project,
+              "camera_config_sha256": digest(config_path),
+              "proprietary_files_sha256": digest(manifest_path),
+              "active_sensor_ids": active,
+              "mode_library_project_ids": {sensor: sorted(mode_projects.get(sensor, set())) for sensor in active},
+              "physical_sensor_ids": {sensor: "CI-fixture-" + sensor for sensor in active},
+              "tested_on_device": True,
+              "tested_build_fingerprint": "CI-fixture-not-a-real-device-build",
+              "runtime_test_report_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "runtime_tests": {
+                  name: "passed" for name in (
+                      "rear_photo", "rear_video", "front_photo", "front_video",
+                      "lens_switching", "flash", "portrait", "night", "autofocus", "stabilization"
+                  )
+              },
+              "reviewed_on": "2026-12-23",
+              "cross_project_compatibility_confirmed": True,
+              "compatibility_reference": "CI synthetic fixture only; no Nord 2 hardware validation implied"
+          }
+          output_path.write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+          PY
+          python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
+            --camera-config "$camera_config" --compatibility-evidence "$camera_evidence" --release | tee camera-audit.txt
           grep -Fq 'Device camera project: 20827' camera-audit.txt
           grep -Fq 'Active camera sensors: gc02m1b, imx355, imx615, imx766' camera-audit.txt
           grep -Fq 'Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries' camera-audit.txt
+          grep -Fq 'Camera compatibility evidence validated' camera-audit.txt
           grep -v 'libCamera_imx766mipiraw' proprietary-files.txt > "$bad_camera_manifest"
-          if python3 tools/aether-camera-provenance-audit.py "$bad_camera_manifest" --camera-config "$camera_config" --release; then
+          python3 - "$camera_evidence" "$bad_camera_manifest" "$bad_camera_evidence" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+          source, manifest, target = map(Path, sys.argv[1:])
+          evidence = json.loads(source.read_text(encoding="utf-8"))
+          evidence["proprietary_files_sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+          target.write_text(json.dumps(evidence), encoding="utf-8")
+          PY
+          if python3 tools/aether-camera-provenance-audit.py "$bad_camera_manifest" \
+            --camera-config "$camera_config" --compatibility-evidence "$bad_camera_evidence" --release; then
             echo "Camera provenance audit unexpectedly accepted missing IMX766 mode libraries" >&2
             exit 1
           fi
           sed 's/Project = 20827/Project = 20828/' "$camera_config" > "$bad_camera_config"
-          if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --camera-config "$bad_camera_config" --release; then
+          python3 - "$camera_evidence" "$bad_camera_config" "$bad_project_evidence" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+          source, config, target = map(Path, sys.argv[1:])
+          evidence = json.loads(source.read_text(encoding="utf-8"))
+          evidence["camera_config_sha256"] = hashlib.sha256(config.read_bytes()).hexdigest()
+          evidence["device_project_id"] = "20828"
+          target.write_text(json.dumps(evidence), encoding="utf-8")
+          PY
+          if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt \
+            --camera-config "$bad_camera_config" --compatibility-evidence "$bad_project_evidence" --release; then
             echo "Camera provenance audit unexpectedly accepted the wrong device project" >&2
             exit 1
           fi
