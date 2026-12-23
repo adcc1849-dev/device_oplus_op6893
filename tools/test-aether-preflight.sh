@@ -375,4 +375,22 @@ zram = next((line for line in (root / "rootdir/etc/fstab.mt6893").read_text().sp
 assert zram and "zram_backingdev_size" not in zram
 PY
 
+# World-writable init interfaces must match the explicitly reviewed baseline.
+python3 "$TEST_DEVICE_DIR/tools/aether-dac-audit.py" "$TEST_DEVICE_DIR/rootdir/etc/init.mt6893.rc"
+python3 - "$TEST_DEVICE_DIR" "$TMP_ROOT" <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+root, tmp = Path(sys.argv[1]), Path(sys.argv[2])
+source = root / "rootdir/etc/init.mt6893.rc"
+fixture = tmp / "init.mt6893.dac-negative.rc"
+fixture.write_text(source.read_text() + "\n    chmod 0666 /dev/aether_unreviewed_test\n")
+result = subprocess.run(
+    [sys.executable, str(root / "tools/aether-dac-audit.py"), str(fixture)],
+    capture_output=True, text=True,
+)
+assert result.returncode == 1, result.stdout + result.stderr
+assert "/dev/aether_unreviewed_test" in result.stdout
+PY
+
 echo "Preflight positive, warning, and negative tests passed."
