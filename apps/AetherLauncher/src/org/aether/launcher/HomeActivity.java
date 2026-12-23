@@ -359,6 +359,7 @@ public final class HomeActivity extends Activity {
             TextView empty = text(getString(R.string.empty_apps), 14, MUTED, false);
             empty.setGravity(Gravity.CENTER);
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+            params.columnSpec = GridLayout.spec(0, gridColumns);
             params.width = getResources().getDisplayMetrics().widthPixels - dp(40);
             params.height = dp(100);
             grid.addView(empty, params);
