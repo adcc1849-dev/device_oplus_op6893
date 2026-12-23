@@ -148,6 +148,10 @@ def main():
             blockers.append("target-files PRODUCT build properties do not identify AETHER 27.3.1")
         if properties.get("ro.aether.codename") != "denniz":
             blockers.append("target-files PRODUCT build properties do not identify device codename denniz")
+        if properties.get("ro.build.version.release", "").split(".", 1)[0] != "16":
+            blockers.append("target-files build properties do not identify Android 16")
+        if properties.get("ro.build.version.sdk") != "36":
+            blockers.append("target-files build properties do not identify Android API level 36")
         fingerprint = properties.get("ro.build.fingerprint", "")
         if not fingerprint:
             blockers.append("target-files PRODUCT build properties are missing ro.build.fingerprint")
