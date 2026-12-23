@@ -68,6 +68,21 @@ BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS ?= --flags 3
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert any("BOARD_AVB_ALGORITHM" in item for item in blockers), blockers
 
+        delegated_unsupported = valid.replace(
+            "BOARD_AVB_VBMETA_VENDOR_ALGORITHM := SHA256_RSA4096",
+            "BOARD_AVB_VBMETA_VENDOR_ALGORITHM := SHA1_RSA2048"
+        )
+        path.write_text(delegated_unsupported, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("BOARD_AVB_VBMETA_VENDOR_ALGORITHM" in item for item in blockers), blockers
+
+        delegated_missing = valid.replace(
+            "BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA2048", ""
+        )
+        path.write_text(delegated_missing, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("BOARD_AVB_RECOVERY_ALGORITHM" in item for item in blockers), blockers
+
         duplicate_location = valid.replace(
             "BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1",
             "BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 0"
