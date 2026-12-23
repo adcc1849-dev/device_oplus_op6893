@@ -389,7 +389,8 @@ public final class HomeActivity extends Activity {
         String needle = filter == null ? "" : filter.trim().toLowerCase(Locale.ROOT);
         int count = 0;
         for (AppEntry app : apps) {
-            if (!app.label.toLowerCase(Locale.ROOT).contains(needle)) continue;
+            if (!app.label.toLowerCase(Locale.ROOT).contains(needle)
+                    && !app.packageName.toLowerCase(Locale.ROOT).contains(needle)) continue;
             if (selectedCategory != -2 && app.category != selectedCategory) continue;
             grid.addView(createAppTile(app));
             count++;
