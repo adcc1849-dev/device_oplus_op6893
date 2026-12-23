@@ -81,6 +81,12 @@ Before release:
 - Establish a maintainable vendor-kernel backport process or evaluate a realistic newer-kernel port.
 - Never advertise current kernel security support based only on the Android vendor security patch property.
 
+#### CVE inventory evidence contract
+
+The kernel release audit now parses the CVE inventory instead of accepting a matching SHA-256 as sufficient evidence. The JSON file must use `schema_version: 1`, identify the exact pinned kernel commit, carry an ISO review date no more than 180 days old, and contain a non-empty `entries` array. Each entry must have a unique CVE identifier, a component (`kernel`, `vendor_module`, or `firmware`), a disposition (`fixed` or `not_affected` for release), a substantive assessment, and an HTTPS advisory/source reference. `affected` and `under_investigation` dispositions block release. A kernel `fixed` entry must provide a full fix commit that is an ancestor of the pinned kernel HEAD. Vendor-module and firmware fixes still require source-backed references and matching manifests; the audit does not infer their implementation from the kernel Git history.
+
+CI regression tests cover malformed or stale inventories, duplicate CVEs, unresolved dispositions, weak assessments, and a mismatched kernel revision. Passing these tests validates the evidence format and consistency rules only; it does not perform a vulnerability scan or prove that the inventory is complete. A qualified reviewer must enumerate applicable Android, Linux, MediaTek and vendor-module advisories for the exact shipped source and firmware.
+
 ### 6. Proprietary dependency provenance
 
 The camera proprietary dependency and its source availability/provenance remain unverified. All proprietary blobs must be extracted from a matching, legally usable firmware source and checked for correct device variant and API compatibility.
