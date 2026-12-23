@@ -891,7 +891,8 @@ jobs:
 
 
           def UnexpectedWrite(info):
-            info.script.AppendExtra('package_extract_file("boot.img", "/dev/block/by-name/boot");')
+            command = 'package_extract_file("boot.img", "/dev/block/by-name/boot");'
+            info.script.AppendExtra(command)
           """
           Path(sys.argv[1]).write_text(source, encoding="utf-8")
           PY
