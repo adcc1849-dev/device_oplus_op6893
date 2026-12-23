@@ -399,7 +399,7 @@ if command -v python3 >/dev/null 2>&1; then
         if [ -z "${AETHER_OTA_PARTITION_INVENTORY:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY"
         else
-            ota_args+=(--partition-inventory "$AETHER_OTA_PARTITION_INVENTORY" --release)
+            ota_args+=(--partition-inventory "$AETHER_OTA_PARTITION_INVENTORY" --board-config "$DEVICE_DIR/BoardConfig.mk" --release)
             ota_release_audit=1
         fi
     fi
