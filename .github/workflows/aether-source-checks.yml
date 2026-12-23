@@ -417,7 +417,9 @@ jobs:
             "vendor_module_manifest_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "firmware_build": "DN2101_A.20",
             "firmware_variant": "DN2101",
-            "vintf_validation": true
+            "vintf_validation": true,
+            "selinux_enforcing": true,
+            "selinux_policy_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
           }
           EOF
           python3 tools/aether-kernel-firmware-audit.py \
@@ -425,6 +427,15 @@ jobs:
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --security-evidence "$temp/evidence.json" --release
+          sed 's/"selinux_enforcing": true/"selinux_enforcing": false/' "$temp/evidence.json" > "$temp/non_enforcing.json"
+          if python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --security-evidence "$temp/non_enforcing.json" --release; then
+            echo "Kernel audit unexpectedly accepted non-enforcing SELinux evidence" >&2
+            exit 1
+          fi
           cat > "$temp/kernel/Makefile" <<'EOF'
           VERSION = 4
           PATCHLEVEL = 19
