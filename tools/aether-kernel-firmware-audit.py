@@ -22,6 +22,8 @@ EVIDENCE_FIELDS = (
     "firmware_build",
     "firmware_variant",
     "vintf_validation",
+    "selinux_enforcing",
+    "selinux_policy_sha256",
 )
 
 
@@ -53,6 +55,13 @@ def main():
         config = {}
     else:
         config = parse_config(args.defconfig)
+
+    # Kconfig dependency chain: SELINUX_DEVELOP can only be enabled when
+    # SELINUX and SECURITY are enabled. Treat omitted parent symbols in a
+    # defconfig as implied, but retain a review gate for the final .config.
+    if config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
+        config.setdefault("CONFIG_SECURITY_SELINUX", "y (implied by SELINUX_DEVELOP)")
+        config.setdefault("CONFIG_SECURITY", "y (implied by SELINUX_DEVELOP)")
 
     for key, expected in REQUIRED.items():
         actual = config.get(key, "<unset>")
@@ -108,7 +117,7 @@ def main():
     else:
         for field in EVIDENCE_FIELDS:
             value = evidence.get(field)
-            if field == "vintf_validation":
+            if field in {"vintf_validation", "selinux_enforcing"}:
                 valid = value is True
             else:
                 valid = isinstance(value, str) and bool(value.strip())
@@ -118,6 +127,8 @@ def main():
             blockers.append("security evidence kernel_commit must be a 40-character lowercase Git SHA-1")
         if isinstance(evidence.get("vendor_module_manifest_sha256"), str) and not re.fullmatch(r"[0-9a-f]{64}", evidence["vendor_module_manifest_sha256"]):
             blockers.append("vendor_module_manifest_sha256 must be a 64-character lowercase SHA-256")
+        if isinstance(evidence.get("selinux_policy_sha256"), str) and not re.fullmatch(r"[0-9a-f]{64}", evidence["selinux_policy_sha256"]):
+            blockers.append("selinux_policy_sha256 must be a 64-character lowercase SHA-256")
         if isinstance(evidence.get("cve_review_date"), str):
             try:
                 datetime.date.fromisoformat(evidence["cve_review_date"])
