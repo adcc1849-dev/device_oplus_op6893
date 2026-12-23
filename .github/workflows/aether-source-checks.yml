@@ -500,6 +500,7 @@ jobs:
             Name: main
           Block device table:
             Partition name: super
+            Size: 10200547328 bytes
           EOF
           python3 tools/aether-capture-partition-inventory.py \
             --fastboot "$temp/fastboot.txt" --lpdump "$temp/lpdump.txt" \
