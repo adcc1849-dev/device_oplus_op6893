@@ -225,6 +225,17 @@ jobs:
           echo "Safety guardrails and documented release blockers are present."
 
 
+      - name: Audit camera blob provenance
+        run: |
+          python3 -m py_compile tools/aether-camera-provenance-audit.py
+          python3 tools/aether-camera-provenance-audit.py proprietary-files.txt | tee camera-audit.txt
+          grep -Fq 'project 20615' camera-audit.txt
+          grep -Fq 'not proof of sensor incompatibility' camera-audit.txt
+          if python3 tools/aether-camera-provenance-audit.py proprietary-files.txt --release; then
+            echo "Camera provenance release audit unexpectedly passed with unmapped project IDs" >&2
+            exit 1
+          fi
+
       - name: Audit AVB chain configuration and release blockers
         run: |
           python3 -m py_compile tools/aether-avb-audit.py
