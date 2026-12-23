@@ -46,19 +46,19 @@ def fixture(root):
     fingerprint = "OnePlus/denniz/denniz:16/AETHER_27.3.1/eng.aether.20261223:userdebug/test-keys"
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("META/misc_info.txt",
-            "ab_update=false\\navb_enable=true\\nuse_dynamic_partitions=true\\n"
-            "dynamic_partition_list=system vendor product system_ext odm\\n")
+            "ab_update=false\navb_enable=true\nuse_dynamic_partitions=true\n"
+            "dynamic_partition_list=system vendor product system_ext odm\n")
         archive.writestr("META/apkcerts.txt",
-            'name="AetherLauncher.apk" certificate="platform" private_key="build/make/target/product/security/platform.pk8"\\n')
-        archive.writestr("META/otakeys.txt", "synthetic OTA public key fixture\\n")
+            'name="AetherLauncher.apk" certificate="platform" private_key="build/make/target/product/security/platform.pk8"\n')
+        archive.writestr("META/otakeys.txt", "synthetic OTA public key fixture\n")
         archive.writestr("PRODUCT/build.prop",
-            "ro.aether.version=27.3.1\\nro.aether.codename=denniz\\n")
-        archive.writestr("SYSTEM/build.prop", "ro.build.fingerprint=" + fingerprint + "\\n")
+            "ro.aether.version=27.3.1\nro.aether.codename=denniz\n")
+        archive.writestr("SYSTEM/build.prop", "ro.build.fingerprint=" + fingerprint + "\n")
         archive.writestr("PRODUCT/app/AetherLauncher/AetherLauncher.apk", b"synthetic APK fixture")
         for image in IMAGES:
             archive.writestr("IMAGES/" + image, ("synthetic " + image).encode())
     build_log.write_text(
-        "Build target: aether_op6893-userdebug\\n#### build completed successfully (00:01 (mm:ss)) ####\\n",
+        "Build target: aether_op6893-userdebug\n#### build completed successfully (00:01 (mm:ss)) ####\n",
         encoding="utf-8",
     )
     report_data = {
@@ -103,7 +103,7 @@ def main():
 
         # Build completion must be explicit, not inferred from the presence of a ZIP.
         target, build_log, report, report_data = fixture(root)
-        build_log.write_text("build started; no completion marker\\n", encoding="utf-8")
+        build_log.write_text("build started; no completion marker\n", encoding="utf-8")
         report_data["build_log_sha256"] = digest(build_log)
         report.write_text(json.dumps(report_data, indent=2), encoding="utf-8")
         result = invoke(target, build_log, report)
