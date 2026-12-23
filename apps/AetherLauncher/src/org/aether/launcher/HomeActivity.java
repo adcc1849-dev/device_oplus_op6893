@@ -66,6 +66,7 @@ public final class HomeActivity extends Activity {
     private int gridColumns = 4;
     private int iconSizeDp = 48;
     private int tileHeightDp = 102;
+    private int lastContentWidth = 0;
 
     private static final class AppEntry {
         final String label;
@@ -283,6 +284,16 @@ public final class HomeActivity extends Activity {
             return false;
         });
         setContentView(root);
+        root.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                        oldLeft, oldTop, oldRight, oldBottom) -> {
+            int contentWidth = availableContentWidth();
+            if (contentWidth != lastContentWidth) {
+                lastContentWidth = contentWidth;
+                if (!apps.isEmpty()) {
+                    renderApps(search == null ? "" : search.getText().toString());
+                }
+            }
+        });
     }
 
     private void applyLayoutPreset() {
