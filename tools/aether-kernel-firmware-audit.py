@@ -18,9 +18,11 @@ EVIDENCE_FIELDS = (
     "kernel_commit",
     "kernel_version",
     "cve_review_date",
+    "cve_inventory_sha256",
     "vendor_module_manifest_sha256",
     "firmware_build",
     "firmware_variant",
+    "firmware_manifest_sha256",
     "vintf_validation",
     "selinux_enforcing",
     "selinux_policy_sha256",
@@ -126,6 +128,9 @@ def main():
                 blockers.append(f"security evidence field is missing or invalid: {field}")
         if isinstance(evidence.get("kernel_commit"), str) and not re.fullmatch(r"[0-9a-f]{40}", evidence["kernel_commit"]):
             blockers.append("security evidence kernel_commit must be a 40-character lowercase Git SHA-1")
+        for field in ("cve_inventory_sha256", "firmware_manifest_sha256"):
+            if isinstance(evidence.get(field), str) and not re.fullmatch(r"[0-9a-f]{64}", evidence[field]):
+                blockers.append(f"{field} must be a 64-character lowercase SHA-256")
         if isinstance(evidence.get("vendor_module_manifest_sha256"), str) and not re.fullmatch(r"[0-9a-f]{64}", evidence["vendor_module_manifest_sha256"]):
             blockers.append("vendor_module_manifest_sha256 must be a 64-character lowercase SHA-256")
         if isinstance(evidence.get("selinux_policy_sha256"), str) and not re.fullmatch(r"[0-9a-f]{64}", evidence["selinux_policy_sha256"]):
