@@ -197,3 +197,9 @@ Camera sensor cross-check against the synced vendor tree: CameraHWConfiguration.
 ### 14. AETHER visual foundation
 
 The FrameworkResOverlayPlatform now overrides Android's adaptive-icon mask with an AETHER rounded-squircle path. This is a real system-wide resource overlay used by adaptive-icon rendering, not a launcher mockup. It establishes a consistent rounded-square icon silhouette for the eventual AETHER home experience. The overlay resource is covered by the isolated preflight test. A dedicated AETHER launcher, custom Control Centre, lock-screen redesign and the broader Liquid Glass interface are still not implemented; do not describe the current tree as having those features.
+
+### 15. AETHER Home launcher foundation
+
+A product-specific `AetherLauncher` Android application is now registered in the AETHER product package list. Its exported HOME/DEFAULT activity enumerates launcher activities through PackageManager, sorts app labels, displays app icons in a four-column grid, supports live text filtering, and launches selected apps. It deliberately avoids the broad `QUERY_ALL_PACKAGES` permission and uses the platform signing certificate.
+
+This is an initial functional HOME shell, not the finished AETHER launcher. It does not yet implement persistent workspace placement, folders, widgets, dock customization, gesture navigation integration, app library categories, icon packs, adaptive themes, blur/material effects, animation tuning, backup/restore, accessibility review, or launcher-specific performance and memory profiling. The app has passed source-level manifest/resource/integration checks; it has not yet been compiled by Soong or installed and exercised on the Nord 2. Do not describe the launcher as production-ready until those checks are complete.
