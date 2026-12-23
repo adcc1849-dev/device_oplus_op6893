@@ -55,23 +55,37 @@ def parse_lpdump(path):
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     logical = set()
     block_devices = set()
+    block_device_sizes = {}
     section = ""
+    current_device = None
     for line in text.splitlines():
         normalized = line.strip().lower()
         if normalized.startswith("partition table"):
             section = "partitions"
+            current_device = None
             continue
-        if normalized.startswith("group table") or normalized.startswith("block device table"):
-            section = "other"
+        if normalized.startswith("group table"):
+            section = "groups"
+            current_device = None
+            continue
+        if normalized.startswith("block device table"):
+            section = "block_devices"
+            current_device = None
             continue
         if section == "partitions":
             match = NAME_RE.match(line)
             if match:
                 logical.add(match.group(1))
-        match = BLOCK_DEVICE_RE.match(line)
-        if match:
-            block_devices.add(match.group(1))
-    return logical, block_devices
+        if section == "block_devices":
+            match = BLOCK_DEVICE_RE.match(line)
+            if match:
+                current_device = match.group(1)
+                block_devices.add(current_device)
+                continue
+            size_match = re.match(r"^\s*Size:\s*([0-9]+)\s+bytes\s*$", line, re.IGNORECASE)
+            if current_device and size_match:
+                block_device_sizes[current_device] = int(size_match.group(1))
+    return logical, block_devices, block_device_sizes
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -89,7 +103,7 @@ def main():
             return 2
 
     sizes, variables = parse_fastboot(args.fastboot)
-    logical, block_devices = parse_lpdump(args.lpdump)
+    logical, block_devices, block_device_sizes = parse_lpdump(args.lpdump)
     direct = set(sizes) | block_devices
     invalid_sizes = sorted(name for name, size in sizes.items() if size <= 0)
     missing_direct = sorted(REQUIRED_DIRECT - direct)
@@ -114,6 +128,8 @@ def main():
         blockers.append("missing logical partitions: " + ", ".join(missing_logical))
     if "super" not in block_devices:
         blockers.append("lpdump does not identify the super block device")
+    if block_device_sizes.get("super", 0) <= 0:
+        blockers.append("lpdump does not provide a positive byte size for the super block device")
 
     inventory = {
         "schema_version": 1,
@@ -128,6 +144,7 @@ def main():
         "partition_sizes_bytes": dict(sorted(sizes.items())),
         "logical_partitions": sorted(logical),
         "super_block_devices": sorted(block_devices),
+        "super_block_device_sizes_bytes": dict(sorted(block_device_sizes.items())),
         "required_direct_partitions": sorted(REQUIRED_DIRECT),
         "required_logical_partitions": sorted(REQUIRED_LOGICAL),
         "evidence_sha256": {
