@@ -195,6 +195,36 @@ if command -v python3 >/dev/null 2>&1; then
         else
             kernel_args+=(--kernel-config "$AETHER_KERNEL_CONFIG")
         fi
+        if [ -z "${AETHER_CVE_INVENTORY:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_CVE_INVENTORY"
+            kernel_inputs_ready=0
+        else
+            kernel_args+=(--cve-inventory "$AETHER_CVE_INVENTORY")
+        fi
+        if [ -z "${AETHER_VENDOR_MODULE_MANIFEST:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_VENDOR_MODULE_MANIFEST"
+            kernel_inputs_ready=0
+        else
+            kernel_args+=(--vendor-module-manifest "$AETHER_VENDOR_MODULE_MANIFEST")
+        fi
+        if [ -z "${AETHER_FIRMWARE_MANIFEST:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_FIRMWARE_MANIFEST"
+            kernel_inputs_ready=0
+        else
+            kernel_args+=(--firmware-manifest "$AETHER_FIRMWARE_MANIFEST")
+        fi
+        if [ -z "${AETHER_SELINUX_POLICY_MANIFEST:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_SELINUX_POLICY_MANIFEST"
+            kernel_inputs_ready=0
+        else
+            kernel_args+=(--selinux-policy-manifest "$AETHER_SELINUX_POLICY_MANIFEST")
+        fi
+        if [ -z "${AETHER_VINTF_REPORT:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_VINTF_REPORT"
+            kernel_inputs_ready=0
+        else
+            kernel_args+=(--vintf-report "$AETHER_VINTF_REPORT")
+        fi
         if [ "$kernel_inputs_ready" -eq 1 ]; then
             kernel_args+=(--kernel-source "$TOP/kernel/oplus/mt6893" --release)
             kernel_release_audit=1
