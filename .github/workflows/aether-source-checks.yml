@@ -498,6 +498,11 @@ jobs:
           cat > "$temp/BoardConfig.mk" <<'EOF'
           VENDOR_SECURITY_PATCH := 2025-07-05
           EOF
+          git -C "$temp/kernel" init -q
+          git -C "$temp/kernel" config user.name "AETHER CI"
+          git -C "$temp/kernel" config user.email "aether-ci@example.invalid"
+          git -C "$temp/kernel" add Makefile arch/arm64/configs/mt6893_defconfig
+          git -C "$temp/kernel" commit -qm "synthetic kernel fixture"
           cat > "$temp/evidence.json" <<'EOF'
           {
             "kernel_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -513,11 +518,23 @@ jobs:
             "selinux_policy_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
           }
           EOF
+          python3 - "$temp/evidence.json" "$temp/kernel" <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+          evidence_path, kernel = Path(sys.argv[1]), sys.argv[2]
+          data = json.loads(evidence_path.read_text(encoding="utf-8"))
+          data["kernel_commit"] = subprocess.check_output(
+              ["git", "-C", kernel, "rev-parse", "HEAD"], text=True
+          ).strip()
+          evidence_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+          PY
           python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
-            --security-evidence "$temp/evidence.json" --release
+            --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release
           python3 - "$temp/evidence.json" "$temp/no_cve_hash.json" <<'PY'
           import json
           import sys
@@ -532,7 +549,7 @@ jobs:
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
-            --security-evidence "$temp/no_cve_hash.json" --release; then
+            --kernel-source "$temp/kernel" --security-evidence "$temp/no_cve_hash.json" --release; then
             echo "Kernel audit unexpectedly accepted missing CVE inventory hash" >&2
             exit 1
           fi
@@ -541,7 +558,7 @@ jobs:
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
-            --security-evidence "$temp/non_enforcing.json" --release; then
+            --kernel-source "$temp/kernel" --security-evidence "$temp/non_enforcing.json" --release; then
             echo "Kernel audit unexpectedly accepted non-enforcing SELinux evidence" >&2
             exit 1
           fi
@@ -550,21 +567,49 @@ jobs:
           PATCHLEVEL = 19
           SUBLEVEL = 325
           EOF
-          sed -i 's/"kernel_version": "6.1.0"/"kernel_version": "4.19.325"/' "$temp/evidence.json"
+          git -C "$temp/kernel" add Makefile
+          git -C "$temp/kernel" commit -qm "synthetic upstream-EOL kernel fixture"
+          python3 - "$temp/evidence.json" "$temp/kernel" <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+          evidence_path, kernel = Path(sys.argv[1]), sys.argv[2]
+          data = json.loads(evidence_path.read_text(encoding="utf-8"))
+          data["kernel_version"] = "4.19.325"
+          data["kernel_commit"] = subprocess.check_output(
+              ["git", "-C", kernel, "rev-parse", "HEAD"], text=True
+          ).strip()
+          evidence_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+          PY
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
-            --security-evidence "$temp/evidence.json" --release; then
+            --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
             echo "Kernel audit unexpectedly approved an upstream-EOL 4.19 branch" >&2
             exit 1
           fi
           sed -i '/CONFIG_RANDOMIZE_BASE=y/d' "$temp/kernel/arch/arm64/configs/mt6893_defconfig"
+          git -C "$temp/kernel" add arch/arm64/configs/mt6893_defconfig
+          git -C "$temp/kernel" commit -qm "synthetic kernel fixture without KASLR"
+          python3 - "$temp/evidence.json" "$temp/kernel" <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+          evidence_path, kernel = Path(sys.argv[1]), sys.argv[2]
+          data = json.loads(evidence_path.read_text(encoding="utf-8"))
+          data["kernel_commit"] = subprocess.check_output(
+              ["git", "-C", kernel, "rev-parse", "HEAD"], text=True
+          ).strip()
+          evidence_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+          PY
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
-            --security-evidence "$temp/evidence.json" --release; then
+            --kernel-source "$temp/kernel" --security-evidence "$temp/evidence.json" --release; then
             echo "Kernel audit unexpectedly accepted a defconfig without KASLR" >&2
             exit 1
           fi
