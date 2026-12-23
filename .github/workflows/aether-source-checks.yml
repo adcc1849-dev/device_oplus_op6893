@@ -56,3 +56,13 @@ jobs:
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
           grep -Fq 'PRODUCT_NAME := aether_op6893' aether_op6893.mk
           grep -Fq 'WITH_GMS := false' aether_op6893.mk
+
+      - name: Verify AETHER safety guardrails
+        run: |
+          grep -Fq 'AB_OTA_UPDATER := false' device.mk
+          grep -Fq 'TARGET_OTA_ASSERT_DEVICE := denniz,OP515BL1' BoardConfig.mk
+          ! grep -Eq 'PRODUCT_PACKAGES[[:space:]]*\+=[[:space:]]*adb_root|persist\.service\.debuggable=1|persist\.service\.adb\.enable=1' device.mk configs/props/system.prop
+          grep -Fq 'BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3' BoardConfig.mk
+          grep -Fq 'external/avb/test/data/testkey_rsa2048.pem' BoardConfig.mk
+          grep -Fq 'No successful AETHER build' AETHER_RELEASE_GATES.md
+          echo "Safety guardrails and documented release blockers are present."
