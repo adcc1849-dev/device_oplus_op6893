@@ -815,35 +815,37 @@ jobs:
             exit 1
           fi
 
-      - name: Compile AETHER Home Java against Android SDK APIs
+      - name: Link AETHER Home Android resources and compile Java
         run: |
           set -euo pipefail
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           platform_jar="$(find "$sdk_root/platforms" -maxdepth 2 -name android.jar -type f | sort -V | tail -n 1)"
-          if [[ -z "$platform_jar" ]]; then
-            echo "Android SDK platform android.jar is required for launcher Java compilation" >&2
+          build_tools="$(find "$sdk_root/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          aapt2="$build_tools/aapt2"
+          if [[ -z "$platform_jar" || ! -x "$aapt2" ]]; then
+            echo "Android SDK platform android.jar and build-tools aapt2 are required" >&2
             exit 1
           fi
           temp="$(mktemp -d)"
           trap 'rm -rf "$temp"' EXIT
-          mkdir -p "$temp/src/org/aether/launcher" "$temp/classes"
-          cat > "$temp/src/org/aether/launcher/R.java" <<'JAVA'
-          package org.aether.launcher;
-          public final class R {
-              public static final class string {
-                  public static final int search_hint = 1;
-                  public static final int empty_apps = 2;
-              }
-              public static final class drawable {
-                  public static final int ic_settings_24 = 3;
-              }
-          }
-          JAVA
+          mkdir -p "$temp/gen" "$temp/classes"
+          "$aapt2" compile --dir apps/AetherLauncher/res -o "$temp/compiled-resources.zip"
+          "$aapt2" link -o "$temp/AetherLauncher-resources.apk" \
+            -I "$platform_jar" \
+            --manifest apps/AetherLauncher/AndroidManifest.xml \
+            --java "$temp/gen" \
+            --min-sdk-version 30 \
+            --target-sdk-version 35 \
+            --version-code 1 \
+            --version-name 27.3.1 \
+            "$temp/compiled-resources.zip"
+          mapfile -t java_sources < <(find "$temp/gen" -name R.java -type f)
+          test "${#java_sources[@]}" -eq 1
           javac -Xlint:all -classpath "$platform_jar" -d "$temp/classes" \
-            "$temp/src/org/aether/launcher/R.java" \
+            "${java_sources[@]}" \
             apps/AetherLauncher/src/org/aether/launcher/HomeActivity.java \
             apps/AetherLauncher/src/org/aether/launcher/SettingsActivity.java
-          echo "AETHER Home Java sources compile against $platform_jar"
+          echo "AETHER Home Android resources linked and Java sources compiled against $platform_jar"
 
       - name: Validate AETHER Home launcher integration
         run: |
