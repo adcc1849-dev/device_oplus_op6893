@@ -18,6 +18,32 @@ jobs:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      - name: Check out pinned MT6893 kernel source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: Evolution-X-Devices/kernel_oplus_mt6893
+          ref: 62ed02cb0e66ae38751898aa52dcfbffbc9cae84
+          path: kernel/oplus/mt6893
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Audit pinned MT6893 kernel source and defconfig
+        run: |
+          set -euo pipefail
+          python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig kernel/oplus/mt6893/arch/arm64/configs/mt6893_defconfig \
+            --kernel-makefile kernel/oplus/mt6893/Makefile \
+            --board-config BoardConfig.mk > actual-kernel-audit.txt
+          grep -Fq "Kernel version: 4.19.325" actual-kernel-audit.txt
+          grep -Fq "CONFIG_RANDOMIZE_BASE: y" actual-kernel-audit.txt
+          grep -Fq "CONFIG_SECURITY: y" actual-kernel-audit.txt
+          grep -Fq "CONFIG_SECURITY_SELINUX: y" actual-kernel-audit.txt
+          if grep -Fq "[BLOCKER]" actual-kernel-audit.txt; then
+            cat actual-kernel-audit.txt
+            exit 1
+          fi
+          cat actual-kernel-audit.txt
+
       - name: Validate preflight shell syntax
         run: |
           bash -n tools/aether-preflight.sh
