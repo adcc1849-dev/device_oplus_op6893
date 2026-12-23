@@ -700,6 +700,21 @@ jobs:
           (bootloader) partition-size:metadata: 0x02000000
           (bootloader) partition-size:misc: 0x00100000
           EOF
+          python3 - "$temp/fastboot.txt" rootdir/etc/fstab.mt6893 <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          fastboot_path, fstab_path = map(Path, sys.argv[1:])
+          fastboot = fastboot_path.read_text(encoding="utf-8")
+          fstab = fstab_path.read_text(encoding="utf-8")
+          existing = set(re.findall(r"partition-size:([A-Za-z0-9_]+)", fastboot))
+          declared = set(re.findall(r"/dev/block/by-name/([A-Za-z0-9_]+)", fstab))
+          additions = [f"(bootloader) partition-size:{name}: 0x00100000"
+                       for name in sorted(declared - existing)]
+          if additions:
+              fastboot_path.write_text(fastboot.rstrip() + "\\n" + "\\n".join(additions) + "\\n",
+                                       encoding="utf-8")
+          PY
           cat > "$temp/lpdump.txt" <<'EOF'
           Partition table:
             Name: system
@@ -723,6 +738,21 @@ jobs:
           python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
             --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
             --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release
+          python3 - "$temp/bad_fstab.mt6893" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path("rootdir/etc/fstab.mt6893").read_text(encoding="utf-8")
+          old = "system                                                  /system"
+          assert old in source
+          Path(sys.argv[1]).write_text(source.replace(old, "system_missing                                          /system", 1),
+                                       encoding="utf-8")
+          PY
+          if python3 tools/aether-ota-partition-audit.py releasetools.py "$temp/bad_fstab.mt6893" \
+            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
+            echo "OTA audit unexpectedly accepted an fstab logical partition absent from lpdump" >&2
+            exit 1
+          fi
           python3 - "$temp/bad_releasetools.py" <<'PY'
           import sys
           from pathlib import Path
