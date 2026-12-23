@@ -79,12 +79,12 @@ BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS ?= --flags 3
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert any("disable hashtree and verification" in item for item in blockers), blockers
 
-        equals_disabled_verification = valid + "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags=3\\n"
+        equals_disabled_verification = valid + "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags=3\n"
         path.write_text(equals_disabled_verification, encoding="utf-8")
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert any("disable hashtree and verification" in item for item in blockers), blockers
 
-        non_disabling_flags = valid + "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 2\\n"
+        non_disabling_flags = valid + "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 2\n"
         path.write_text(non_disabling_flags, encoding="utf-8")
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert not any("disable hashtree and verification" in item for item in blockers), blockers
