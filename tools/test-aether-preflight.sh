@@ -88,6 +88,9 @@ for expected in \
     "AETHER_RELEASE=1 requires AETHER_FIRMWARE_MANIFEST" \
     "AETHER_RELEASE=1 requires AETHER_SELINUX_POLICY_MANIFEST" \
     "AETHER_RELEASE=1 requires AETHER_VINTF_REPORT" \
+    "AETHER_RELEASE=1 requires AETHER_TARGET_FILES_ZIP from a completed full Android product build" \
+    "AETHER_RELEASE=1 requires AETHER_BUILD_LOG from the full Android product build" \
+    "AETHER_RELEASE=1 requires AETHER_DEVICE_VALIDATION_REPORT from physical Nord 2 testing" \
     "AETHER_RELEASE=1 requires AETHER_OTA_PARTITION_INVENTORY" \
     "AETHER_RELEASE=1 requires AETHER_FASTBOOT_EVIDENCE" \
     "AETHER_RELEASE=1 requires AETHER_LPDUMP_EVIDENCE"; do
