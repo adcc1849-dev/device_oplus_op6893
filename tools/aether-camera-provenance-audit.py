@@ -200,20 +200,19 @@ def main():
         print("[REVIEW] Sensor-specific camera mode libraries not referenced by CameraHWConfiguration sensorIdx: " + ", ".join(extra_modes))
     if not missing and not missing_modes and active_sensors:
         print("[PASS] Every active camera sensor has both an ODM tuning blob and sensor-specific mode libraries.")
-    if args.compatibility_evidence:
-        if args.runtime_test_report is None:
-            evidence_errors = ["release mode requires a camera runtime test report file"]
+    if args.compatibility_evidence or args.runtime_test_report:
+        if args.compatibility_evidence is None or args.runtime_test_report is None:
+            blockers.append("camera release evidence requires both compatibility JSON and runtime test report files")
         else:
             evidence_errors = validate_compatibility_evidence(
                 args.compatibility_evidence, args.runtime_test_report, config_path,
                 Path(args.proprietary_files), project, active_sensors, camera_mode_projects
             )
-        for error in evidence_errors:
-            blockers.append(error)
-        if not evidence_errors:
-            print("[PASS] Camera compatibility evidence validated against config, blob manifest and runtime report.")
+            blockers.extend(evidence_errors)
+            if not evidence_errors:
+                print("[PASS] Camera compatibility evidence validated against config, blob manifest and runtime report.")
     elif args.release:
-        blockers.append("release mode requires on-device camera compatibility evidence")
+        blockers.append("release mode requires on-device camera compatibility evidence and runtime test report")
     else:
         print("[REVIEW] On-device sensor identity, cross-project blob compatibility and runtime camera test evidence are still required.")
     for blocker in blockers:
