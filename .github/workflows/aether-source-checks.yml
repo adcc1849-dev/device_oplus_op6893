@@ -84,6 +84,25 @@ jobs:
           print(f"Parsed {manifest_path}")
           PY
 
+      - name: Verify database durability defaults
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml")
+          root = ET.parse(path).getroot()
+          values = {item.get("name"): (item.text or "").strip() for item in root}
+          expected = {
+              "db_default_journal_mode": "DELETE",
+              "db_default_sync_mode": "FULL",
+              "db_wal_sync_mode": "NORMAL",
+          }
+          for name, value in expected.items():
+              assert values.get(name) == value, f"{name}: expected {value}, got {values.get(name)}"
+          print("SQLite defaults preserve rollback/durability semantics.")
+          PY
+
       - name: Verify AETHER product registration
         run: |
           grep -Fq 'aether_op6893.mk' AndroidProducts.mk
