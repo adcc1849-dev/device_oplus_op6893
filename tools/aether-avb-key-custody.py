@@ -95,10 +95,10 @@ def main():
     except OSError as error:
         print(f"[BLOCKER] cannot read BoardConfig.mk ({error})")
         return 2
-    logical = re.sub(r"\\\\\\n[ \\t]*", " ", make_text)
+    logical = re.sub(r"\\\n[ \t]*", " ", make_text)
     board_values = {}
     for line in logical.splitlines():
-        match = re.match(r"^\\s*(BOARD_AVB_[A-Z0-9_]+)\\s*(?::=|=)\\s*(.*?)\\s*(?:#.*)?$", line)
+        match = re.match(r"^\s*(BOARD_AVB_[A-Z0-9_]+)\s*(?::=|=)\s*(.*?)\s*(?:#.*)?$", line)
         if match:
             board_values[match.group(1)] = match.group(2).strip()
 
