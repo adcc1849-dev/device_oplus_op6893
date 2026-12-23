@@ -541,7 +541,7 @@ public final class HomeActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle(app.label)
                 .setItems(options, (dialog, which) -> {
-                    if (!isPinned && which == 1 || isPinned && which == 3) {
+                    if ((!isPinned && which == 1) || (isPinned && which == 3)) {
                         openAppInfo(app);
                         return;
                     }
