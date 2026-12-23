@@ -413,6 +413,7 @@ if command -v python3 >/dev/null 2>&1; then
             ota_args+=(
                 --partition-inventory "$AETHER_OTA_PARTITION_INVENTORY"
                 --board-config "$DEVICE_DIR/BoardConfig.mk"
+                --device-config "$DEVICE_DIR/device.mk"
                 --fastboot-evidence "$AETHER_FASTBOOT_EVIDENCE"
                 --lpdump-evidence "$AETHER_LPDUMP_EVIDENCE"
                 --release
