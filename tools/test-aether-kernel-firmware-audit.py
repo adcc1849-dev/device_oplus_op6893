@@ -60,6 +60,7 @@ def main():
         (today - datetime.timedelta(days=181)).isoformat()
     ), "stale evidence review was accepted"
     assert AUDIT.validate_review_date("not-a-date"), "malformed evidence review was accepted"
+    assert AUDIT.validate_review_date(today.strftime("%Y%m%d")), "non-canonical compact date was accepted"
     assert AUDIT.validate_review_date(None), "missing evidence review was accepted"
 
     base = {
