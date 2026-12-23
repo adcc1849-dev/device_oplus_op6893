@@ -508,6 +508,20 @@ jobs:
           python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
             --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk \
             --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release
+          python3 - "$temp/bad_releasetools.py" <<'PY'
+          import sys
+          from pathlib import Path
+          source = Path("releasetools.py").read_text(encoding="utf-8")
+          old = '"/dev/block/by-name/dtbo"'
+          assert old in source
+          Path(sys.argv[1]).write_text(source.replace(old, '"/dev/block/by-name/lk"', 1), encoding="utf-8")
+          PY
+          if python3 tools/aether-ota-partition-audit.py "$temp/bad_releasetools.py" rootdir/etc/fstab.mt6893 \
+            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk \
+            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
+            echo "OTA audit unexpectedly accepted a mismatched dtbo image destination" >&2
+            exit 1
+          fi
           python3 - "$temp/inventory.json" "$temp/bad_inventory.json" <<'PY'
           import json
           import sys
