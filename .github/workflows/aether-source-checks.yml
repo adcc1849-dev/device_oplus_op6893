@@ -635,6 +635,13 @@ jobs:
             echo "Partition capture unexpectedly accepted fastbootd metadata" >&2
             exit 1
           fi
+          sed '/is-userspace: no/a (bootloader) current-slot: a' "$temp/fastboot.txt" > "$temp/ab_fastboot.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/ab_fastboot.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/ab_inventory.json"; then
+            echo "Partition capture unexpectedly accepted A/B slot metadata for the non-A/B device tree" >&2
+            exit 1
+          fi
           sed 's/current-slot: none/current-slot: a/' "$temp/fastboot.txt" > "$temp/ab_fastboot.txt"
           if python3 tools/aether-capture-partition-inventory.py \
             --fastboot "$temp/ab_fastboot.txt" --lpdump "$temp/lpdump.txt" \
