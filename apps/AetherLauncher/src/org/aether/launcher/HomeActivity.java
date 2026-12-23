@@ -26,6 +26,7 @@ import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -46,6 +47,9 @@ public final class HomeActivity extends Activity {
     private LinearLayout root;
     private GridLayout grid;
     private EditText search;
+    private TextView profileButton;
+    private int profileColumns = 4;
+    private String profileName = "simple";
     private TextView layoutButton;
     private int gridColumns = 4;
     private int iconSizeDp = 48;
@@ -79,6 +83,7 @@ public final class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        loadProfile();
         loadApps();
         renderApps(search == null ? "" : search.getText().toString());
     }
@@ -106,11 +111,23 @@ public final class HomeActivity extends Activity {
         eyebrow.setLetterSpacing(0.18f);
         root.addView(eyebrow);
 
-        TextView heading = text("Good day.", 30, INK, true);
+        LinearLayout headingRow = new LinearLayout(this);
+        headingRow.setGravity(Gravity.CENTER_VERTICAL);
+        headingRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams headingParams =
                 new LinearLayout.LayoutParams(-1, -2);
         headingParams.topMargin = dp(8);
-        root.addView(heading, headingParams);
+        root.addView(headingRow, headingParams);
+
+        TextView heading = text("Good day.", 30, INK, true);
+        headingRow.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        profileButton = text("4 × 5  ▾", 12, ACCENT, true);
+        profileButton.setGravity(Gravity.CENTER);
+        profileButton.setPadding(dp(12), dp(9), dp(12), dp(9));
+        profileButton.setOnClickListener(view -> showProfileMenu(view));
+        profileButton.setContentDescription("Choose home grid profile");
+        headingRow.addView(profileButton);
 
         TextView subtitle = text("Your space, at a glance.", 14, MUTED, false);
         LinearLayout.LayoutParams subParams =
@@ -205,6 +222,43 @@ public final class HomeActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void loadProfile() {
+        profileName = getPreferences(MODE_PRIVATE).getString("home_grid_profile", "simple");
+        if ("balanced".equals(profileName)) profileColumns = 5;
+        else if ("dense".equals(profileName)) profileColumns = 5;
+        else {
+            profileName = "simple";
+            profileColumns = 4;
+        }
+        if (grid != null) grid.setColumnCount(profileColumns);
+        if (profileButton != null) profileButton.setText(profileLabel() + "  ▾");
+    }
+
+    private String profileLabel() {
+        if ("balanced".equals(profileName)) return "5 × 5";
+        if ("dense".equals(profileName)) return "5 × 6";
+        return "4 × 5";
+    }
+
+    private void showProfileMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, "AETHER Simple · 4 × 5");
+        menu.getMenu().add(0, 2, 1, "AETHER Balanced · 5 × 5");
+        menu.getMenu().add(0, 3, 2, "AETHER Dense · 5 × 6");
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) profileName = "simple";
+            else if (item.getItemId() == 2) profileName = "balanced";
+            else if (item.getItemId() == 3) profileName = "dense";
+            else return false;
+            getPreferences(MODE_PRIVATE).edit()
+                    .putString("home_grid_profile", profileName).apply();
+            loadProfile();
+            renderApps(search == null ? "" : search.getText().toString());
+            return true;
+        });
+        menu.show();
     }
 
     private void loadApps() {
