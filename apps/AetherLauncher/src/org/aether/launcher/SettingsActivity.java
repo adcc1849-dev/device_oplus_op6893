@@ -94,6 +94,7 @@ public final class SettingsActivity extends Activity {
 
         TextView reset = text("Reset Home settings", 14, ACCENT, true);
         reset.setGravity(Gravity.CENTER);
+        reset.setMinimumHeight(dp(48));
         reset.setPadding(dp(16), dp(15), dp(16), dp(15));
         GradientDrawable resetBackground = new GradientDrawable();
         resetBackground.setColor(Color.argb(190, 255, 255, 255));
