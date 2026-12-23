@@ -41,6 +41,7 @@ require_file "$DEVICE_DIR/BoardConfig.mk"
 require_file "$DEVICE_DIR/tools/aether-avb-audit.py"
 require_file "$DEVICE_DIR/tools/aether-camera-provenance-audit.py"
 require_file "$DEVICE_DIR/tools/aether-dac-audit.py"
+require_file "$DEVICE_DIR/tools/aether-ota-partition-audit.py"
 require_file "$DEVICE_DIR/proprietary-files.txt"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
@@ -302,6 +303,16 @@ fi
 
 if grep -Eq 'AddImage\(info, "(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "$DEVICE_DIR/releasetools.py"; then
     warn "OTA releasetools writes boot-chain images unconditionally; partition assumptions need device proof"
+fi
+if command -v python3 >/dev/null 2>&1; then
+    if python3 "$DEVICE_DIR/tools/aether-ota-partition-audit.py" \
+        "$DEVICE_DIR/releasetools.py" "$DEVICE_DIR/rootdir/etc/fstab.mt6893"; then
+        warn "OTA image destinations were parsed; exact handset partition inventory is still required"
+    else
+        fail "OTA partition destination audit could not parse releasetools/fstab"
+    fi
+else
+    warn "python3 unavailable; OTA partition audit skipped"
 fi
 
 if grep -Fq 'VENDOR_SECURITY_PATCH := 2025-07-05' "$DEVICE_DIR/BoardConfig.mk"; then
