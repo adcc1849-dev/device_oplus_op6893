@@ -76,6 +76,12 @@ def read_inventory(path):
         sizes = data.get("partition_sizes_bytes")
         if not isinstance(sizes, dict):
             raise ValueError("partition inventory partition_sizes_bytes must be an object")
+        super_sizes = data.get("super_block_device_sizes_bytes")
+        if not isinstance(super_sizes, dict):
+            raise ValueError("partition inventory super_block_device_sizes_bytes must be an object")
+        super_size = super_sizes.get("super")
+        if not isinstance(super_size, int) or isinstance(super_size, bool) or super_size <= 0:
+            raise ValueError("partition inventory is missing a positive byte size for the super block device")
         for name in ("dtbo", "vbmeta", "vbmeta_system", "vbmeta_vendor"):
             size = sizes.get(name)
             if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
@@ -168,6 +174,8 @@ def verify_source_evidence(inventory, fastboot_path, lpdump_path):
         errors.append("super block-device list does not match raw lpdump evidence")
     if block_device_sizes != inventory.get("super_block_device_sizes_bytes"):
         errors.append("super block-device sizes do not match raw lpdump evidence")
+    if block_device_sizes != inventory.get("super_block_device_sizes_bytes"):
+        errors.append("super block-device sizes do not match raw lpdump evidence")
     if sizes != inventory.get("partition_sizes_bytes"):
         errors.append("partition sizes do not match raw fastboot getvar evidence")
     if variables.get("product") != inventory.get("fastboot_product"):
@@ -246,11 +254,14 @@ def main():
                 "recovery": "BOARD_RECOVERYIMAGE_PARTITION_SIZE",
                 "dtbo": "BOARD_DTBOIMG_PARTITION_SIZE",
                 "userdata": "BOARD_USERDATAIMAGE_PARTITION_SIZE",
+                "super": "BOARD_SUPER_PARTITION_SIZE",
             }
             sizes = inventory_data.get("partition_sizes_bytes", {})
             for partition, variable in size_map.items():
                 configured = board_sizes.get(variable)
-                actual = sizes.get(partition) if isinstance(sizes, dict) else None
+                actual = (inventory_data.get("super_block_device_sizes_bytes", {}).get("super")
+                          if partition == "super" else
+                          sizes.get(partition) if isinstance(sizes, dict) else None)
                 try:
                     expected = int(configured, 0) if configured else None
                 except ValueError:
