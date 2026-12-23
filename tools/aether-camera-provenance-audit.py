@@ -35,7 +35,7 @@ def sha256_file(path):
     return digest.hexdigest()
 
 def validate_compatibility_evidence(path, runtime_report_path, config_path, manifest_path, project,
-                                    active_sensors, camera_mode_projects):
+                                    active_sensors, camera_mode_projects, allow_synthetic=False):
     errors = []
     try:
         evidence = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -93,6 +93,11 @@ def validate_compatibility_evidence(path, runtime_report_path, config_path, mani
             errors.append(f"camera compatibility evidence {field} does not match runtime report")
     if not isinstance(evidence.get("tested_build_fingerprint"), str) or not evidence["tested_build_fingerprint"].strip():
         errors.append("camera compatibility evidence must identify the tested AETHER build fingerprint")
+    if not allow_synthetic:
+        for field in ("tested_build_fingerprint", "compatibility_reference"):
+            value = evidence.get(field)
+            if isinstance(value, str) and re.search(r"synthetic|fixture|placeholder|example", value, re.I):
+                errors.append(f"camera {field} contains synthetic or placeholder evidence")
     report_hash = evidence.get("runtime_test_report_sha256")
     if not isinstance(report_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", report_hash):
         errors.append("runtime_test_report_sha256 must be a 64-character lowercase SHA-256")
@@ -206,7 +211,8 @@ def main():
         else:
             evidence_errors = validate_compatibility_evidence(
                 args.compatibility_evidence, args.runtime_test_report, config_path,
-                Path(args.proprietary_files), project, active_sensors, camera_mode_projects
+                Path(args.proprietary_files), project, active_sensors, camera_mode_projects,
+                allow_synthetic=args.allow_synthetic_evidence
             )
             blockers.extend(evidence_errors)
             if not evidence_errors:
