@@ -30,10 +30,12 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
 
           path = Path("evolution.dependencies")
           dependencies = json.loads(path.read_text(encoding="utf-8"))
+          assert isinstance(dependencies, list) and dependencies, "Manifest must be a non-empty JSON array"
           required = {
               "vendor/oplus/op6893",
               "kernel/oplus/mt6893",
@@ -41,18 +43,22 @@ jobs:
               "hardware/mediatek",
               "device/mediatek/sepolicy_vndr",
           }
-          targets = {entry.get("target_path") for entry in dependencies}
-          missing = sorted(required - targets)
-          assert not missing, f"Missing required dependency targets: {missing}"
           seen = set()
           for entry in dependencies:
+              assert isinstance(entry, dict), f"Dependency entry must be an object: {entry!r}"
               for field in ("repository", "branch", "target_path"):
-                  assert entry.get(field), f"Missing {field}: {entry}"
+                  assert isinstance(entry.get(field), str) and entry[field].strip(), f"Invalid {field}: {entry!r}"
               target = entry["target_path"]
+              normalized = os.path.normpath(target)
+              assert not os.path.isabs(target), f"Absolute target_path: {target}"
+              assert normalized not in (".", "..") and not normalized.startswith(".." + os.sep), f"Unsafe target_path: {target}"
+              assert normalized == target and "\\\\" not in target, f"Non-normalized target_path: {target}"
               assert target not in seen, f"Duplicate target_path: {target}"
               seen.add(target)
-              remote = entry.get("remote")
-              assert remote is None or isinstance(remote, str), f"Invalid remote for {target}"
+              if "remote" in entry:
+                  assert isinstance(entry["remote"], str) and entry["remote"].strip(), f"Invalid remote for {target}"
+          missing = sorted(required - seen)
+          assert not missing, f"Missing required dependency targets: {missing}"
           print(f"Validated {len(dependencies)} dependency entries.")
           PY
 
