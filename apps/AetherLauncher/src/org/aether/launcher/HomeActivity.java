@@ -116,6 +116,14 @@ public final class HomeActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    private int availableContentWidth() {
+        if (root != null && root.getWidth() > 0) {
+            return Math.max(dp(1), root.getWidth()
+                    - root.getPaddingLeft() - root.getPaddingRight());
+        }
+        return Math.max(dp(1), getResources().getDisplayMetrics().widthPixels - dp(40));
+    }
+
     private TextView text(String value, float size, int color, boolean bold) {
         TextView view = new TextView(this);
         view.setText(value);
@@ -133,7 +141,10 @@ public final class HomeActivity extends Activity {
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             Insets bars = insets.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            view.setPadding(dp(20), bars.top + dp(16), dp(20), bars.bottom + dp(12));
+            view.setPadding(Math.max(dp(20), bars.left + dp(12)),
+                    bars.top + dp(16),
+                    Math.max(dp(20), bars.right + dp(12)),
+                    bars.bottom + dp(12));
             return insets;
         });
 
@@ -377,7 +388,7 @@ public final class HomeActivity extends Activity {
             empty.setGravity(Gravity.CENTER);
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.columnSpec = GridLayout.spec(0, gridColumns);
-            params.width = getResources().getDisplayMetrics().widthPixels - dp(40);
+            params.width = availableContentWidth();
             params.height = dp(100);
             grid.addView(empty, params);
         }
@@ -476,7 +487,7 @@ public final class HomeActivity extends Activity {
         tile.addView(label, labelParams);
 
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-        params.width = (getResources().getDisplayMetrics().widthPixels - dp(40)) / gridColumns;
+        params.width = availableContentWidth() / gridColumns;
         params.height = dp(tileHeightDp);
         tile.setLayoutParams(params);
         return tile;
