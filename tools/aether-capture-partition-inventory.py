@@ -120,6 +120,13 @@ def main():
         blockers.append("bootloader does not report secure=yes")
     if variables.get("is-userspace", "").lower() not in {"no", "false", "0"}:
         blockers.append("fastboot evidence must come from bootloader fastboot (is-userspace=no), not fastbootd")
+    current_slot = variables.get("current-slot")
+    if current_slot is None:
+        blockers.append("fastboot current-slot state is missing; capture an explicit getvar current-slot response")
+    elif current_slot.lower() not in {"none", "n/a", "not-applicable"}:
+        blockers.append(
+            f"device reports current-slot={current_slot}; reconcile A/B layout with AB_OTA_UPDATER before OTA release"
+        )
     if invalid_sizes:
         blockers.append("partition sizes must be positive for: " + ", ".join(invalid_sizes))
     if missing_direct:
