@@ -366,6 +366,10 @@ jobs:
           grep -Fq 'BOARD_AVB_ROLLBACK_INDEX must be explicitly configured' avb-audit.txt
           grep -Fq 'BOARD_AVB_ROLLBACK_INDEX_LOCATION must be explicitly configured' avb-audit.txt
           grep -Fq 'BOARD_AVB_RECOVERY_KEY_PATH uses an AOSP test key' avb-audit.txt
+          flags_config="$(mktemp)"
+          trap 'rm -f "$flags_config"' EXIT
+          sed 's/--flags 3/--flags=3/' BoardConfig.mk > "$flags_config"
+          python3 tools/aether-avb-audit.py "$flags_config" | grep -Fq 'AVB flags 3 disable hashtree and verification'
           if python3 tools/aether-avb-audit.py BoardConfig.mk --release; then
             echo "AVB release audit unexpectedly passed with known blockers" >&2
             exit 1
