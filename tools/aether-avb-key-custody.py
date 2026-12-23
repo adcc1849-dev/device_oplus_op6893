@@ -28,10 +28,13 @@ def inspect_key(role, raw_path, source_root):
     if path.is_symlink():
         return False, f"{role}: symlink key paths are not accepted"
     try:
+        absolute = Path(os.path.abspath(path))
         resolved = path.resolve(strict=True)
         stat = resolved.stat()
     except OSError as error:
         return False, f"{role}: cannot access key file ({error})"
+    if absolute != resolved:
+        return False, f"{role}: symlinked path components are not accepted"
     if not resolved.is_file():
         return False, f"{role}: key path is not a regular file"
     try:
@@ -39,6 +42,8 @@ def inspect_key(role, raw_path, source_root):
         return False, f"{role}: private key must be outside the source checkout"
     except ValueError:
         pass
+    if stat.st_uid != os.geteuid():
+        return False, f"{role}: key file is not owned by the current build user"
     if stat.st_mode & 0o077:
         return False, f"{role}: key permissions are too broad; require owner-only access (0600)"
     if stat.st_size < 256:
@@ -46,7 +51,7 @@ def inspect_key(role, raw_path, source_root):
     try:
         result = subprocess.run(
             ["openssl", "pkey", "-in", str(resolved), "-text", "-noout"],
-            check=True, capture_output=True, text=True, timeout=20,
+            check=True, capture_output=True, text=True, input="", timeout=20,
         )
     except (OSError, subprocess.SubprocessError) as error:
         return False, f"{role}: OpenSSL could not validate the private key ({error})"
