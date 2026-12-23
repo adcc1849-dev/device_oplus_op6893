@@ -999,6 +999,7 @@ jobs:
           for required in ("show_clock", "show_app_labels", "translucent_surfaces",
                            "home_layout", "addSwitch", "addLayout",
                            "toggle.setContentDescription",
+                           "reset.setMinimumHeight(dp(48))",
                            "These options customize AETHER Home only"):
               assert required in settings_source, "Home settings source missing " + required
           assert '.remove("dock_apps")' not in settings_source
