@@ -336,6 +336,10 @@ def main():
                 else:
                     print(f"[PARTITION-SIZE MATCH] {partition}: {actual} bytes")
             super_size = inventory_data.get("super_block_device_sizes_bytes", {}).get("super")
+            main_group_size = inventory_data.get("logical_partition_group_sizes_bytes", {}).get("main")
+            if isinstance(super_size, int) and isinstance(main_group_size, int) and main_group_size > super_size:
+                print(f"[BLOCKER] main logical group maximum ({main_group_size}) exceeds super block-device size ({super_size})")
+                blockers += 1
             try:
                 expected_super_size = int(board_sizes.get("BOARD_SUPER_PARTITION_SIZE", ""), 0)
             except ValueError:
