@@ -29,7 +29,7 @@ def main():
         if values.get(key) != "true":
             blockers.append(f"{key} must be true (found {values.get(key)!r})")
     flags = values.get("BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS", "")
-    if re.search(r"(?:^|\s)--flags\s+3(?:\s|$)", flags):
+    if re.search(r"(?:^|\s)--flags(?:=|\s+)3(?:\s|$)", flags):
         blockers.append("AVB flags 3 disable hashtree and verification")
     for key, value in sorted(values.items()):
         if "KEY_PATH" in key and "external/avb/test/data/" in value:
