@@ -54,6 +54,8 @@ Before release:
 - Keep the current target-level unchanged until that compatibility evidence exists.
 
 
+The camera evidence validator now rejects evidence reviewed more than 180 days ago or dated in the future. Cross-project camera-library compatibility references must use HTTPS. CI regression fixtures exercise valid evidence, stale evidence and insecure cross-project references. This verifies evidence-validation behavior only; it does not establish that the DN2101 camera HAL or any imported tuning blob works on physical hardware.
+
 Before release:
 - Obtain the firmware requirement from the active device maintainer or authoritative installation documentation.
 - Identify the exact required firmware package and verify its device variant and integrity.
