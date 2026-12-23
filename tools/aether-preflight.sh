@@ -182,11 +182,21 @@ if command -v python3 >/dev/null 2>&1; then
         --board-config "$DEVICE_DIR/BoardConfig.mk"
     )
     if [ "$RELEASE_MODE" = "1" ]; then
+        kernel_inputs_ready=1
         if [ -z "${AETHER_KERNEL_SECURITY_EVIDENCE:-}" ]; then
             fail "AETHER_RELEASE=1 requires AETHER_KERNEL_SECURITY_EVIDENCE"
+            kernel_inputs_ready=0
         else
-            kernel_args+=(--security-evidence "$AETHER_KERNEL_SECURITY_EVIDENCE" \
-                --kernel-source "$TOP/kernel/oplus/mt6893" --release)
+            kernel_args+=(--security-evidence "$AETHER_KERNEL_SECURITY_EVIDENCE")
+        fi
+        if [ -z "${AETHER_KERNEL_CONFIG:-}" ]; then
+            fail "AETHER_RELEASE=1 requires AETHER_KERNEL_CONFIG from the completed kernel build"
+            kernel_inputs_ready=0
+        else
+            kernel_args+=(--kernel-config "$AETHER_KERNEL_CONFIG")
+        fi
+        if [ "$kernel_inputs_ready" -eq 1 ]; then
+            kernel_args+=(--kernel-source "$TOP/kernel/oplus/mt6893" --release)
             kernel_release_audit=1
         fi
     fi
