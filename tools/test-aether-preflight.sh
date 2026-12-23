@@ -53,6 +53,33 @@ grep -Fq "Vendor SPL is pinned to 2025-07-05" <<< "$OUTPUT"
 grep -Fq "No Google hotword enrollment components or permission grants are copied" <<< "$OUTPUT"
 grep -Fq "No Google-specific SELinux domain or hotword permission residue remains" <<< "$OUTPUT"
 
+# Launcher3 must expose exactly three AETHER home-grid choices.
+python3 - "$TEST_DEVICE_DIR/rro_overlays/Launcher3DeviceOverlay/res/xml/device_profiles.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+ns = {"l": "http://schemas.android.com/apk/res-auto"}
+grids = root.findall("l:grid-option", ns)
+assert len(grids) == 3, f"expected 3 AETHER grids, found {len(grids)}"
+expected = {
+    "aether_simple": ("AETHER Simple", "5", "4", "aether_simple.db", "@xml/default_workspace_4x5", "true"),
+    "aether_balanced": ("AETHER Balanced", "5", "5", "aether_balanced.db", "@xml/default_workspace_5x5", "false"),
+    "aether_dense": ("AETHER Dense", "6", "5", "aether_dense.db", "@xml/default_workspace_5x6", "false"),
+}
+for grid in grids:
+    name = grid.get("{http://schemas.android.com/apk/res-auto}name")
+    title, rows, columns, db, layout, can_default = expected.pop(name)
+    get = lambda key: grid.get("{http://schemas.android.com/apk/res-auto}" + key)
+    assert get("title") == title
+    assert get("numRows") == rows and get("numColumns") == columns
+    assert get("numHotseatIcons") == "4"
+    assert get("dbFile") == db and get("defaultLayoutId") == layout
+    display = grid.find("l:display-option", ns)
+    assert display is not None and display.get("{http://schemas.android.com/apk/res-auto}canBeDefault") == can_default
+assert not expected, f"missing AETHER grids: {sorted(expected)}"
+PY
+grep -Fq 'Launcher3DeviceOverlay' "$TEST_DEVICE_DIR/device.mk"
+
 # The platform overlay must not disable SQLite durability guarantees.
 python3 - "$TEST_DEVICE_DIR/rro_overlays/FrameworkResOverlayPlatform/res/values/config.xml" <<'PY'
 import sys
