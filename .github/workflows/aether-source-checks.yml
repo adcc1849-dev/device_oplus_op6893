@@ -563,6 +563,13 @@ jobs:
             echo "Partition capture unexpectedly accepted a locked bootloader" >&2
             exit 1
           fi
+          sed 's/is-userspace: no/is-userspace: yes/' "$temp/fastboot.txt" > "$temp/fastbootd.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/fastbootd.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/fastbootd_inventory.json"; then
+            echo "Partition capture unexpectedly accepted fastbootd metadata" >&2
+            exit 1
+          fi
 
       - name: Validate AETHER Home launcher integration
         run: |
