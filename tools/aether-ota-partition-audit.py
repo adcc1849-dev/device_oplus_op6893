@@ -2,6 +2,8 @@
 """Audit hard-coded recovery/OTA image writes against source and device evidence."""
 import argparse
 import datetime
+import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -75,7 +77,7 @@ def read_inventory(path):
         age = datetime.datetime.now(datetime.timezone.utc) - captured_at.astimezone(datetime.timezone.utc)
         if age.total_seconds() < 0 or age > datetime.timedelta(days=30):
             raise ValueError("partition inventory must be captured within the last 30 days")
-        return names, "json", data
+        return names, "json", data, data
 
     names = set()
     for raw in raw_text.splitlines():
@@ -90,7 +92,7 @@ def read_inventory(path):
         token = token.removeprefix("/dev/block/by-name/")
         if token and re.fullmatch(r"[A-Za-z0-9_]+", token):
             names.add(token)
-    return names, "text", None
+    return names, "text", None, None
 
 def read_board_sizes(path):
     text = Path(path).read_text(encoding="utf-8")
@@ -101,6 +103,46 @@ def read_board_sizes(path):
         if match:
             values[match.group(1)] = match.group(2).strip()
     return values
+
+
+def verify_source_evidence(inventory, fastboot_path, lpdump_path):
+    errors = []
+    if not fastboot_path or not lpdump_path:
+        return ["release mode requires both raw fastboot and lpdump evidence files"]
+    for path in (fastboot_path, lpdump_path):
+        if not path.is_file():
+            errors.append(f"raw device evidence file is missing: {path}")
+    if errors:
+        return errors
+
+    expected = inventory.get("evidence_sha256", {})
+    for key, path in (("fastboot_getvar_all", fastboot_path), ("lpdump", lpdump_path)):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != expected.get(key):
+            errors.append(f"raw evidence digest mismatch: {key}")
+
+    helper = Path(__file__).with_name("aether-capture-partition-inventory.py")
+    spec = importlib.util.spec_from_file_location("aether_partition_capture", helper)
+    if spec is None or spec.loader is None:
+        return errors + ["partition capture parser could not be loaded"]
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    sizes, variables = module.parse_fastboot(fastboot_path)
+    logical, block_devices = module.parse_lpdump(lpdump_path)
+    direct = set(sizes) | block_devices
+    if direct != set(inventory.get("direct_partitions", [])):
+        errors.append("direct partition list does not match raw fastboot/lpdump evidence")
+    if logical != set(inventory.get("logical_partitions", [])):
+        errors.append("logical partition list does not match raw lpdump evidence")
+    if sizes != inventory.get("partition_sizes_bytes"):
+        errors.append("partition sizes do not match raw fastboot getvar evidence")
+    if variables.get("product") != inventory.get("fastboot_product"):
+        errors.append("fastboot product does not match raw fastboot evidence")
+    if variables.get("unlocked") != inventory.get("bootloader_unlocked"):
+        errors.append("bootloader unlocked state does not match raw fastboot evidence")
+    if variables.get("secure") != inventory.get("bootloader_secure"):
+        errors.append("bootloader secure state does not match raw fastboot evidence")
+    return errors
 
 def main():
     parser = argparse.ArgumentParser()
@@ -201,7 +243,9 @@ def main():
         print("[BLOCKER] Unconditional image-write behavior could not be identified")
         blockers += 1
 
-    if args.release and (inventory is None or blockers):
+    if args.release and (inventory is None or inventory_format != "json"
+                         or args.fastboot_evidence is None or args.lpdump_evidence is None
+                         or blockers):
         print(f"[BLOCKER] OTA release validation failed ({blockers} unresolved item(s))")
         return 1
     if blockers:
