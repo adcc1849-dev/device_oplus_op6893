@@ -152,6 +152,8 @@ def main():
     parser.add_argument("fstab", type=Path)
     parser.add_argument("--partition-inventory", type=Path)
     parser.add_argument("--board-config", type=Path)
+    parser.add_argument("--fastboot-evidence", type=Path)
+    parser.add_argument("--lpdump-evidence", type=Path)
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
 
@@ -219,6 +221,24 @@ def main():
                 else:
                     print(f"[PARTITION-SIZE MATCH] {partition}: {actual} bytes")
 
+    if args.release and inventory_data is not None:
+        evidence_errors = verify_source_evidence(
+            inventory_data, args.fastboot_evidence, args.lpdump_evidence
+        )
+        for error in evidence_errors:
+            print(f"[BLOCKER] {error}")
+            blockers += 1
+    elif (args.fastboot_evidence is None) != (args.lpdump_evidence is None):
+        print("[BLOCKER] fastboot and lpdump evidence files must be supplied together")
+        blockers += 1
+    elif inventory_data is not None and args.fastboot_evidence and args.lpdump_evidence:
+        evidence_errors = verify_source_evidence(
+            inventory_data, args.fastboot_evidence, args.lpdump_evidence
+        )
+        for error in evidence_errors:
+            print(f"[BLOCKER] {error}")
+            blockers += 1
+
     for image, destination in writes:
         match = BY_NAME_RE.search(destination)
         if not match:
@@ -246,6 +266,7 @@ def main():
         blockers += 1
 
     if args.release and (inventory is None or inventory_format != "json"
+                         or args.board_config is None
                          or args.fastboot_evidence is None or args.lpdump_evidence is None
                          or blockers):
         print(f"[BLOCKER] OTA release validation failed ({blockers} unresolved item(s))")
