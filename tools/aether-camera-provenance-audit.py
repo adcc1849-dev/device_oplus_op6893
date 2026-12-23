@@ -109,9 +109,18 @@ def validate_compatibility_evidence(path, runtime_report_path, config_path, mani
             if tests.get(test) != "passed":
                 errors.append(f"camera runtime test {test} is not marked passed")
     try:
-        date.fromisoformat(evidence.get("reviewed_on", ""))
+        reviewed = date.fromisoformat(evidence.get("reviewed_on", ""))
+        age_days = (date.today() - reviewed).days
+        if age_days < 0 or age_days > 180:
+            errors.append("camera compatibility evidence review must not be future-dated or older than 180 days")
     except (TypeError, ValueError):
         errors.append("camera compatibility evidence reviewed_on must be an ISO date")
+    compatibility_reference = evidence.get("compatibility_reference")
+    if compatibility_reference is not None and (
+        not isinstance(compatibility_reference, str)
+        or not compatibility_reference.startswith("https://")
+    ):
+        errors.append("camera compatibility_reference must be an HTTPS source")
     has_cross_project = any(
         project_id != str(project)
         for ids in expected_projects.values()
