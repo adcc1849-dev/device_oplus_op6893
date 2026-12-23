@@ -184,6 +184,16 @@ def main():
         print("[BLOCKER] No literal AddImage() destinations could be parsed")
         return 2
 
+    blockers = 0
+    image_names = [image for image, _ in writes]
+    if len(image_names) != len(set(image_names)):
+        print("[BLOCKER] duplicate OTA image AddImage() entries were found")
+        blockers += 1
+    if set(image_names) != set(EXPECTED_OTA_IMAGES):
+        print("[BLOCKER] OTA image set differs from the four reviewed boot-chain images: "
+              + ", ".join(sorted(set(image_names) ^ set(EXPECTED_OTA_IMAGES))))
+        blockers += 1
+
     declared = set(BY_NAME_RE.findall(fstab))
     avb_refs = {value for value in AVB_RE.findall(fstab) if value}
     inventory = None
@@ -196,7 +206,6 @@ def main():
         except (OSError, ValueError) as error:
             inventory_error = str(error)
 
-    blockers = 0
     print("AETHER recovery/OTA partition audit")
     print(f"  OTA image writes: {len(writes)}")
     print(f"  fstab by-name declarations: {', '.join(sorted(declared)) or '<none>'}")
@@ -266,6 +275,10 @@ def main():
             blockers += 1
             continue
         partition = match.group(1)
+        expected_partition = EXPECTED_OTA_IMAGES.get(image)
+        if expected_partition is not None and partition != expected_partition:
+            print(f"[BLOCKER] {image} destination mismatch: expected {expected_partition}, found {partition}")
+            blockers += 1
         fstab_state = "direct fstab by-name entry" if partition in declared else (
             "AVB chain reference only" if partition in avb_refs else "no fstab reference"
         )
