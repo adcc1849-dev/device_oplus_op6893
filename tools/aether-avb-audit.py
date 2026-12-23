@@ -70,6 +70,10 @@ def main():
     args = parser.parse_args()
     values = read_make_vars(args.board_config)
     blockers = audit_values(values)
+    locations = {
+        key: value for key, value in values.items()
+        if key.endswith("_ROLLBACK_INDEX_LOCATION")
+    }
     print("AETHER AVB static audit")
     print(f"  BOARD_AVB_ENABLE: {values.get('BOARD_AVB_ENABLE', '<unset>')}")
     print(f"  top-level key: {values.get('BOARD_AVB_KEY_PATH', '<unset>')}")
