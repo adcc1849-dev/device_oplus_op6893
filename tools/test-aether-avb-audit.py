@@ -97,7 +97,7 @@ BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS ?= --flags 3
         assert any("BOARD_AVB_ENABLE must be true" in item for item in blockers), blockers
 
         # Verify the command-line release gate is reflected in the process status.
-        path.write_text("BOARD_AVB_ENABLE := false\\n", encoding="utf-8")
+        path.write_text("BOARD_AVB_ENABLE := false\n", encoding="utf-8")
         informational = subprocess.run(
             [sys.executable, str(MODULE), str(path)],
             capture_output=True, text=True, check=False
