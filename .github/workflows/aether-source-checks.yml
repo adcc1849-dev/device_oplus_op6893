@@ -1170,6 +1170,12 @@ jobs:
           from pathlib import Path
           manifest = ET.parse("apps/AetherLauncher/AndroidManifest.xml").getroot()
           ns = {"a": "http://schemas.android.com/apk/res/android"}
+          permissions = (manifest.findall("uses-permission")
+                         + manifest.findall("uses-permission-sdk-23"))
+          assert not any(
+              node.get("{%s}name" % ns["a"]) == "android.permission.INTERNET"
+              for node in permissions
+          ), "AETHER Home must not request network access"
           activities = {
               node.get("{%s}name" % ns["a"]): node
               for node in manifest.findall("application/activity")
