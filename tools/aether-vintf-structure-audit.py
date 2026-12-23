@@ -7,6 +7,23 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 FQNAME = re.compile(r"@([0-9]+(?:\.[0-9]+)?)::([A-Za-z0-9_.]+)/([A-Za-z0-9_./-]+)")
+HIDL_VERSION = re.compile(r"([0-9]+)\.([0-9]+)(?:-([0-9]+))?")
+
+
+def hidl_version_is_declared(fq_version, declared_versions):
+    match = re.fullmatch(r"([0-9]+)\.([0-9]+)", fq_version)
+    if not match:
+        return False
+    major, minor = map(int, match.groups())
+    for declared in declared_versions:
+        version_match = HIDL_VERSION.fullmatch(declared)
+        if not version_match:
+            continue
+        declared_major, minimum, maximum = version_match.groups()
+        maximum = int(maximum) if maximum is not None else int(minimum)
+        if major == int(declared_major) and int(minimum) <= minor <= maximum:
+            return True
+    return False
 
 
 def audit(path, expected_type):
@@ -61,10 +78,11 @@ def audit(path, expected_type):
                 errors.append(f"{prefix}: malformed fqname {fqname!r}")
                 continue
             fq_version, interface_name, instance = match.groups()
-            if fmt == "hidl" and declared_versions and fq_version not in declared_versions:
+            if (fmt == "hidl" and declared_versions
+                    and not hidl_version_is_declared(fq_version, declared_versions)):
                 errors.append(
                     f"{prefix}: fqname {fqname!r} uses version {fq_version} "
-                    f"not declared in the HAL version list"
+                    f"outside the declared HAL version list"
                 )
             if interfaces and interface_name not in interfaces:
                 errors.append(f"{prefix}: fqname {fqname!r} has no matching interface declaration")
