@@ -10,10 +10,16 @@ def read_make_vars(path):
     logical = re.sub(r"\\\n[ \t]*", " ", text)
     values = {}
     for line in logical.splitlines():
-        match = re.match(r"^\s*(BOARD_AVB_[A-Z0-9_]+)\s*(?::=|\+=|\?=|=)\s*(.*?)\s*(?:#.*)?$", line)
+        match = re.match(r"^\\s*(BOARD_AVB_[A-Z0-9_]+)\\s*(::=|:=|\\+=|\\?=|=)\\s*(.*?)\\s*(?:#.*)?$", line)
         if match:
-            key, value = match.groups()
-            values[key] = (values.get(key, "") + " " + value).strip()
+            key, operator, value = match.groups()
+            if operator == "?=" and key in values:
+                continue
+            if operator == "+=":
+                values[key] = (values.get(key, "") + " " + value).strip()
+            else:
+                # Static audit: do not evaluate recursive Make expressions.
+                values[key] = value
     return values
 
 def audit_values(values):
