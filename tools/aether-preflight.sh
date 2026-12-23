@@ -16,6 +16,10 @@ PRODUCT="aether_op6893"
 ERRORS=0
 WARNINGS=0
 
+pass() { printf '[PASS] %s\n' "$1"; }
+fail() { printf '[FAIL] %s\n' "$1"; ERRORS=$((ERRORS + 1)); }
+warn() { printf '[WARN] %s\n' "$1"; WARNINGS=$((WARNINGS + 1)); }
+
 RELEASE_MODE="${AETHER_RELEASE:-0}"
 if [ "$RELEASE_MODE" != "0" ] && [ "$RELEASE_MODE" != "1" ]; then
     fail "AETHER_RELEASE must be 0 or 1"
@@ -25,9 +29,6 @@ if [ "$RELEASE_MODE" = "1" ] && [ "${AETHER_AVB_RELEASE:-0}" != "1" ]; then
 fi
 
 
-pass() { printf '[PASS] %s\n' "$1"; }
-fail() { printf '[FAIL] %s\n' "$1"; ERRORS=$((ERRORS + 1)); }
-warn() { printf '[WARN] %s\n' "$1"; WARNINGS=$((WARNINGS + 1)); }
 
 require_file() {
     if [ -f "$1" ]; then
