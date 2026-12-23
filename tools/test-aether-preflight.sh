@@ -59,7 +59,7 @@ import sys
 import xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 ns = {"l": "http://schemas.android.com/apk/res-auto"}
-grids = root.findall("l:grid-option", ns)
+grids = root.findall("grid-option")
 assert len(grids) == 3, f"expected 3 AETHER grids, found {len(grids)}"
 expected = {
     "aether_simple": ("AETHER Simple", "5", "4", "aether_simple.db", "@xml/default_workspace_4x5", "true"),
@@ -74,7 +74,7 @@ for grid in grids:
     assert get("numRows") == rows and get("numColumns") == columns
     assert get("numHotseatIcons") == "4"
     assert get("dbFile") == db and get("defaultLayoutId") == layout
-    display = grid.find("l:display-option", ns)
+    display = grid.find("display-option")
     assert display is not None and display.get("{http://schemas.android.com/apk/res-auto}canBeDefault") == can_default
 assert not expected, f"missing AETHER grids: {sorted(expected)}"
 PY
