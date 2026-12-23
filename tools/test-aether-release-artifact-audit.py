@@ -111,6 +111,13 @@ def main():
         if result.returncode == 0 or "camera" not in result.stdout:
             raise SystemExit("failed camera validation was not rejected")
 
+        # An empty JSON object is not a valid physical-device report.
+        target, build_log, report, report_data = fixture(root)
+        report.write_text("{}", encoding="utf-8")
+        result = invoke(target, build_log, report)
+        if result.returncode == 0 or "schema_version must be 1" not in result.stdout:
+            raise SystemExit("empty physical-device validation report was not rejected")
+
         # Build completion must be explicit, not inferred from the presence of a ZIP.
         target, build_log, report, report_data = fixture(root)
         build_log.write_text("build started; no completion marker\n", encoding="utf-8")
