@@ -343,7 +343,7 @@ jobs:
               },
               "reviewed_on": "2026-12-23",
               "cross_project_compatibility_confirmed": True,
-              "compatibility_reference": "CI synthetic fixture only; no Nord 2 hardware validation implied"
+              "compatibility_reference": "https://example.com/ci-fixture-only-no-hardware-validation"
           }
           runtime_report_path.write_text(json.dumps(runtime_report, indent=2), encoding="utf-8")
           evidence = {
