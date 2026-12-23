@@ -60,6 +60,15 @@ def main():
         errors = AUDIT.validate_compatibility_evidence(*args)
         assert not errors, errors
 
+        compact_date = date.today().strftime("%Y%m%d")
+        compact_evidence = dict(evidence, reviewed_on=compact_date)
+        compact_report = dict(report, reviewed_on=compact_date)
+        runtime.write_text(json.dumps(compact_report), encoding="utf-8")
+        compact_evidence["runtime_test_report_sha256"] = sha(runtime)
+        evidence_path.write_text(json.dumps(compact_evidence), encoding="utf-8")
+        errors = AUDIT.validate_compatibility_evidence(*args)
+        assert any("must use YYYY-MM-DD format" in error for error in errors), errors
+
         stale = dict(evidence, reviewed_on=(
             datetime.date.today() - datetime.timedelta(days=181)
         ).isoformat())
