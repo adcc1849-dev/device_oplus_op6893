@@ -48,6 +48,11 @@ jobs:
           fi
           cat actual-kernel-audit.txt
 
+      - name: Test CVE inventory evidence validation
+        run: |
+          python3 -m py_compile tools/aether-kernel-firmware-audit.py tools/test-aether-kernel-firmware-audit.py
+          python3 tools/test-aether-kernel-firmware-audit.py
+
       - name: Validate preflight shell syntax
         run: |
           bash -n tools/aether-preflight.sh
