@@ -36,6 +36,9 @@ def read_inventory(path):
         logical = data.get("logical_partitions")
         if not isinstance(direct, list) or not isinstance(logical, list):
             raise ValueError("partition inventory must contain direct_partitions and logical_partitions arrays")
+        if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
+                   for name in list(direct) + list(logical)):
+            raise ValueError("partition inventory contains invalid partition names")
         names = set(direct) | set(logical)
         required_direct = {
             "boot", "recovery", "dtbo", "vbmeta", "vbmeta_system",
@@ -46,9 +49,6 @@ def read_inventory(path):
             raise ValueError("partition inventory is missing required direct partitions")
         if not required_logical.issubset(set(logical)):
             raise ValueError("partition inventory is missing required logical partitions")
-        if not all(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_]+", name)
-                   for name in list(direct) + list(logical)):
-            raise ValueError("partition inventory contains invalid partition names")
         sizes = data.get("partition_sizes_bytes")
         if not isinstance(sizes, dict):
             raise ValueError("partition inventory partition_sizes_bytes must be an object")
@@ -73,7 +73,7 @@ def read_inventory(path):
         if captured_at.tzinfo is None:
             raise ValueError("partition inventory captured_at_utc must include a timezone")
         age = datetime.datetime.now(datetime.timezone.utc) - captured_at.astimezone(datetime.timezone.utc)
-        if age.total_seconds() < 0 or age.days > 30:
+        if age.total_seconds() < 0 or age > datetime.timedelta(days=30):
             raise ValueError("partition inventory must be captured within the last 30 days")
         return names, "json"
 
