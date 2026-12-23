@@ -193,7 +193,11 @@ def main():
         blockers.append(f"physical-device validation report is not valid JSON: {error}")
         report = {}
 
-    if report:
+    if not isinstance(report, dict):
+        blockers.append("physical-device validation report must be a top-level JSON object")
+        report = {}
+
+    if True:
         if report.get("schema_version") != 1:
             blockers.append("device validation report schema_version must be 1")
         if report.get("device_codename") != "denniz":
