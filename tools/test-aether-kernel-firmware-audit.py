@@ -47,6 +47,18 @@ def test_schema_contract():
 
 def main():
     test_schema_contract()
+
+    today = datetime.date.today()
+    assert AUDIT.validate_review_date(today.isoformat()) == []
+    assert AUDIT.validate_review_date(
+        (today + datetime.timedelta(days=1)).isoformat()
+    ), "future-dated evidence review was accepted"
+    assert AUDIT.validate_review_date(
+        (today - datetime.timedelta(days=181)).isoformat()
+    ), "stale evidence review was accepted"
+    assert AUDIT.validate_review_date("not-a-date"), "malformed evidence review was accepted"
+    assert AUDIT.validate_review_date(None), "missing evidence review was accepted"
+
     base = {
         "schema_version": 1,
         "kernel_commit": COMMIT,
