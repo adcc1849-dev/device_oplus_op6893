@@ -74,6 +74,8 @@ Before release:
 
 The camera proprietary dependency and its source availability/provenance remain unverified. All proprietary blobs must be extracted from a matching, legally usable firmware source and checked for correct device variant and API compatibility.
 
+The current shared `proprietary-files.txt` includes camera tuning/library entries explicitly sourced from `RMX3031_11...` and sensor payload families tagged with multiple project identifiers, including `20615` and `20817`. The Nord 2's known project identifier is `20827`; filename tags alone do not establish compatibility. Before selecting the camera set, compare the live DN2101 camera sensor IDs, `ro.separate.soft`, camera HAL metadata, and each blob's extraction firmware. Do not blindly include the Realme X7 Max camera set or delete shared entries until their consumers and Nord 2 sensor mapping are proven.
+
 ## Required build validation
 
 Run from a correctly initialized Android build environment after all manifest dependencies are synced:
