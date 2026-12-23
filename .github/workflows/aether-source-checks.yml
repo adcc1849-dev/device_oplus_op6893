@@ -1,0 +1,53 @@
+name: AETHER source checks
+
+on:
+  push:
+    branches:
+      - aether-27.3.1
+  pull_request:
+    branches:
+      - aether-27.3.1
+
+permissions:
+  contents: read
+
+jobs:
+  static-source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate preflight shell syntax
+        run: bash -n tools/aether-preflight.sh
+
+      - name: Validate dependency manifest
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("evolution.dependencies")
+          dependencies = json.loads(path.read_text(encoding="utf-8"))
+          required = {
+              "vendor/oplus/op6893",
+              "kernel/oplus/mt6893",
+              "hardware/oplus",
+              "hardware/mediatek",
+              "device/mediatek/sepolicy_vndr",
+          }
+          targets = {entry.get("target_path") for entry in dependencies}
+          missing = sorted(required - targets)
+          assert not missing, f"Missing required dependency targets: {missing}"
+          for entry in dependencies:
+              assert entry.get("repository"), f"Missing repository: {entry}"
+              assert entry.get("branch"), f"Missing branch: {entry}"
+              assert entry.get("target_path"), f"Missing target_path: {entry}"
+          print(f"Validated {len(dependencies)} dependency entries.")
+          PY
+
+      - name: Verify AETHER product registration
+        run: |
+          grep -Fq 'aether_op6893.mk' AndroidProducts.mk
+          grep -Fq 'PRODUCT_NAME := aether_op6893' aether_op6893.mk
+          grep -Fq 'WITH_GMS := false' aether_op6893.mk
