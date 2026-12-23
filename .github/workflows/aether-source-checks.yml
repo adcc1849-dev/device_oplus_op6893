@@ -815,6 +815,7 @@ jobs:
           (bootloader) partition-size:userdata: 0x1afb7f8000
           (bootloader) partition-size:metadata: 0x02000000
           (bootloader) partition-size:misc: 0x00100000
+          (bootloader) partition-size:super: 0x260000000
           EOF
           python3 - "$temp/fastboot.txt" rootdir/etc/fstab.mt6893 <<'PY'
           import re
@@ -1036,6 +1037,14 @@ jobs:
             --fastboot "$temp/conflicting_fastboot.txt" --lpdump "$temp/lpdump.txt" \
             --output "$temp/conflicting_inventory.json"; then
             echo "Partition capture unexpectedly accepted conflicting duplicate boot sizes" >&2
+            exit 1
+          fi
+          sed 's/partition-size:super: 0x260000000/partition-size:super: 0x260000001/' \
+            "$temp/fastboot.txt" > "$temp/mismatched_super_fastboot.txt"
+          if python3 tools/aether-capture-partition-inventory.py \
+            --fastboot "$temp/mismatched_super_fastboot.txt" --lpdump "$temp/lpdump.txt" \
+            --output "$temp/mismatched_super_inventory.json"; then
+            echo "Partition capture unexpectedly accepted fastboot/lpdump super size mismatch" >&2
             exit 1
           fi
 
