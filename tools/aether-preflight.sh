@@ -39,6 +39,8 @@ fi
 require_file "$DEVICE_DIR/aether_op6893.mk"
 require_file "$DEVICE_DIR/BoardConfig.mk"
 require_file "$DEVICE_DIR/tools/aether-avb-audit.py"
+require_file "$DEVICE_DIR/tools/aether-camera-provenance-audit.py"
+require_file "$DEVICE_DIR/proprietary-files.txt"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
 require_file "$DEVICE_DIR/evolution.dependencies"
@@ -156,6 +158,16 @@ else
 fi
 require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
+
+if command -v python3 >/dev/null 2>&1; then
+    if python3 "$DEVICE_DIR/tools/aether-camera-provenance-audit.py" "$DEVICE_DIR/proprietary-files.txt"; then
+        pass "Camera blob provenance was inspected; unmapped project IDs remain release blockers"
+    else
+        fail "Camera provenance audit could not parse proprietary-files.txt"
+    fi
+else
+    warn "python3 unavailable; camera provenance audit skipped"
+fi
 
 if command -v python3 >/dev/null 2>&1; then
     if python3 "$DEVICE_DIR/tools/aether-avb-audit.py" "$DEVICE_DIR/BoardConfig.mk"; then
