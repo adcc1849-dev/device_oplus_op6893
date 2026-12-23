@@ -43,7 +43,7 @@ require_file "$DEVICE_DIR/releasetools.py"
 require_file "$DEVICE_DIR/evolution.dependencies"
 
 if command -v python3 >/dev/null 2>&1; then
-    if python3 - "$DEVICE_DIR/evolution.dependencies" <<'PY'
+    if python3 - "$DEVICE_DIR/evolution.dependencies" "$TOP" <<'PY'
 import json
 import sys
 
@@ -62,6 +62,7 @@ missing = sorted(required - targets)
 if missing:
     print("Missing required dependency target(s): " + ", ".join(missing))
     raise SystemExit(1)
+top = sys.argv[2]
 seen = set()
 for entry in dependencies:
     for field in ("repository", "branch", "target_path"):
@@ -76,6 +77,11 @@ for entry in dependencies:
     remote = entry.get("remote")
     if remote is not None and not isinstance(remote, str):
         print(f"Invalid remote value for {target}: {remote!r}")
+        raise SystemExit(1)
+    import os
+    dependency_path = os.path.join(top, target)
+    if not os.path.isdir(dependency_path):
+        print(f"Dependency target is not synced: {target}")
         raise SystemExit(1)
 PY
     then
