@@ -48,9 +48,11 @@ def parse_config(path):
 
 def validate_review_date(value, label="cve_review_date"):
     """Reject malformed, future-dated, or stale security review timestamps."""
+    if not isinstance(value, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value):
+        return [f"{label} must use YYYY-MM-DD format"]
     try:
         reviewed = datetime.date.fromisoformat(value)
-    except (TypeError, ValueError):
+    except ValueError:
         return [f"{label} must use YYYY-MM-DD format"]
     age = datetime.date.today() - reviewed
     if age.days < 0 or age.days > 180:
