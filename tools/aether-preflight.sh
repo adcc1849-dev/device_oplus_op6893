@@ -495,6 +495,34 @@ else
     warn "python3 unavailable; OTA partition audit skipped"
 fi
 
+if [ "$RELEASE_MODE" = "1" ]; then
+    artifact_inputs_ready=1
+    if [ -z "${AETHER_TARGET_FILES_ZIP:-}" ]; then
+        fail "AETHER_RELEASE=1 requires AETHER_TARGET_FILES_ZIP from a completed full Android product build"
+        artifact_inputs_ready=0
+    fi
+    if [ -z "${AETHER_BUILD_LOG:-}" ]; then
+        fail "AETHER_RELEASE=1 requires AETHER_BUILD_LOG from the full Android product build"
+        artifact_inputs_ready=0
+    fi
+    if [ -z "${AETHER_DEVICE_VALIDATION_REPORT:-}" ]; then
+        fail "AETHER_RELEASE=1 requires AETHER_DEVICE_VALIDATION_REPORT from physical Nord 2 testing"
+        artifact_inputs_ready=0
+    fi
+    if [ "$artifact_inputs_ready" -eq 1 ]; then
+        if python3 "$DEVICE_DIR/tools/aether-release-artifact-audit.py" \
+            --target-files "$AETHER_TARGET_FILES_ZIP" \
+            --build-log "$AETHER_BUILD_LOG" \
+            --device-validation-report "$AETHER_DEVICE_VALIDATION_REPORT" --release; then
+            pass "Full Android target-files and physical-device validation evidence passed"
+        else
+            fail "Full Android build and physical-device release evidence audit failed"
+        fi
+    fi
+else
+    warn "Full Android target-files and physical-device validation are not yet supplied"
+fi
+
 if grep -Fq 'VENDOR_SECURITY_PATCH := 2025-07-05' "$DEVICE_DIR/BoardConfig.mk"; then
     warn "Vendor SPL is pinned to 2025-07-05; verify blob/kernel security fixes before release"
 fi
