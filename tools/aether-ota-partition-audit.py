@@ -64,9 +64,16 @@ def read_inventory(path):
                            for name in super_devices)
                 or "super" not in super_devices):
             raise ValueError("partition inventory must identify the super block device")
+        if len(super_devices) != len(set(super_devices)):
+            raise ValueError("partition inventory contains duplicate super block devices")
+        if not set(super_devices).issubset(set(direct) if isinstance(direct, list) else set()):
+            raise ValueError("super block devices must also be listed as direct partitions")
         super_sizes = data.get("super_block_device_sizes_bytes")
-        if not isinstance(super_sizes, dict) or not isinstance(super_sizes.get("super"), int) or isinstance(super_sizes.get("super"), bool) or super_sizes.get("super", 0) <= 0:
-            raise ValueError("partition inventory must include a positive byte size for the super block device")
+        if (not isinstance(super_sizes, dict)
+                or set(super_sizes) != set(super_devices)
+                or any(not isinstance(size, int) or isinstance(size, bool) or size <= 0
+                       for size in super_sizes.values())):
+            raise ValueError("partition inventory must include positive byte sizes for exactly the listed super block devices")
         group_sizes = data.get("logical_partition_group_sizes_bytes")
         if (not isinstance(group_sizes, dict)
                 or not isinstance(group_sizes.get("main"), int)
