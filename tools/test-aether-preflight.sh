@@ -125,6 +125,51 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
 fi
 mv "$TMP_ROOT/evolution.dependencies.dot-valid" "$TEST_DEVICE_DIR/evolution.dependencies"
 
+# Absolute and non-normalized dependency paths must be rejected.
+for BAD_TARGET in "/tmp/outside" "vendor\\\\oplus\\\\escape" "vendor/../outside"; do
+    cp "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT/evolution.dependencies.path-good"
+    BAD_TARGET="$BAD_TARGET" python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import os
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as source:
+    data = json.load(source)
+data[0]["target_path"] = os.environ["BAD_TARGET"]
+with open(path, "w", encoding="utf-8") as target:
+    json.dump(data, target)
+PY
+    if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+        echo "Preflight unexpectedly accepted unsafe target: $BAD_TARGET" >&2
+        exit 1
+    fi
+    mv "$TMP_ROOT/evolution.dependencies.path-good" "$TEST_DEVICE_DIR/evolution.dependencies"
+done
+
+# Empty optional remotes and missing required schema fields must be rejected.
+for MUTATION in empty_remote missing_branch; do
+    cp "$TEST_DEVICE_DIR/evolution.dependencies" "$TMP_ROOT/evolution.dependencies.schema-good"
+    MUTATION="$MUTATION" python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import os
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as source:
+    data = json.load(source)
+if os.environ["MUTATION"] == "empty_remote":
+    data[2]["remote"] = " "
+else:
+    del data[0]["branch"]
+with open(path, "w", encoding="utf-8") as target:
+    json.dump(data, target)
+PY
+    if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+        echo "Preflight unexpectedly accepted invalid schema mutation: $MUTATION" >&2
+        exit 1
+    fi
+    mv "$TMP_ROOT/evolution.dependencies.schema-good" "$TEST_DEVICE_DIR/evolution.dependencies"
+done
+
 # A dependency symlink must not escape the Android source root.
 ln -s "$OUTSIDE_ROOT" "$TMP_ROOT/vendor/oplus/op6893/escape"
 python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
