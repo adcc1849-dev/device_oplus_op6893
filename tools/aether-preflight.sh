@@ -40,6 +40,41 @@ require_file "$DEVICE_DIR/aether_op6893.mk"
 require_file "$DEVICE_DIR/BoardConfig.mk"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
+require_file "$DEVICE_DIR/evolution.dependencies"
+
+if command -v python3 >/dev/null 2>&1; then
+    if python3 - "$DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    dependencies = json.load(source)
+
+required = {
+    "vendor/oplus/op6893",
+    "kernel/oplus/mt6893",
+    "hardware/oplus",
+    "hardware/mediatek",
+    "device/mediatek/sepolicy_vndr",
+}
+targets = {entry.get("target_path") for entry in dependencies}
+missing = sorted(required - targets)
+if missing:
+    print("Missing required dependency target(s): " + ", ".join(missing))
+    raise SystemExit(1)
+for entry in dependencies:
+    if not entry.get("repository") or not entry.get("branch") or not entry.get("target_path"):
+        print("Dependency entry is missing repository, branch, or target_path")
+        raise SystemExit(1)
+PY
+    then
+        pass "Dependency manifest is valid and includes required platform repositories"
+    else
+        fail "Dependency manifest is invalid or incomplete"
+    fi
+else
+    warn "python3 unavailable; dependency manifest validation skipped"
+fi
 require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 require_file "$TOP/kernel/oplus/mt6893/Makefile"
 
