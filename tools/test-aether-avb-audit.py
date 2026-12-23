@@ -64,6 +64,29 @@ BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 3
         blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
         assert any("disable hashtree and verification" in item for item in blockers), blockers
 
+        missing_enable = valid.replace("BOARD_AVB_ENABLE := true", "")
+        path.write_text(missing_enable, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("BOARD_AVB_ENABLE must be true" in item for item in blockers), blockers
+
+        test_key = valid.replace(
+            "BOARD_AVB_RECOVERY_KEY_PATH := keys/recovery.pem",
+            "BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem"
+        )
+        path.write_text(test_key, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("BOARD_AVB_RECOVERY_KEY_PATH uses an AOSP test key" in item
+                   for item in blockers), blockers
+
+        invalid_rollback = valid.replace(
+            "BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := 0",
+            "BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := $(SOME_INDEX)"
+        )
+        path.write_text(invalid_rollback, encoding="utf-8")
+        blockers = AUDIT.audit_values(AUDIT.read_make_vars(path))
+        assert any("BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX must be explicitly configured"
+                   in item for item in blockers), blockers
+
     print("AVB policy enforcement regression tests passed.")
 
 
