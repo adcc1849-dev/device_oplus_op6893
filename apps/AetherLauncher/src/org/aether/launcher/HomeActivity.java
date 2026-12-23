@@ -153,11 +153,13 @@ public final class HomeActivity extends Activity {
         settingsIcon.setImageResource(R.drawable.ic_settings_24);
         settingsIcon.setContentDescription("AETHER Home settings");
         settingsIcon.setFocusable(true);
-        settingsIcon.setPadding(dp(8), dp(8), dp(8), dp(8));
+        settingsIcon.setPadding(dp(12), dp(12), dp(12), dp(12));
+        settingsIcon.setMinimumWidth(dp(48));
+        settingsIcon.setMinimumHeight(dp(48));
         settingsIcon.setOnClickListener(view ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         LinearLayout.LayoutParams settingsParams =
-                new LinearLayout.LayoutParams(dp(40), dp(40));
+                new LinearLayout.LayoutParams(dp(48), dp(48));
         settingsParams.leftMargin = dp(8);
         headingRow.addView(settingsIcon, settingsParams);
 
@@ -170,6 +172,7 @@ public final class HomeActivity extends Activity {
 
         layoutButton = text("", 12, ACCENT, true);
         layoutButton.setPadding(dp(12), dp(8), dp(12), dp(8));
+        layoutButton.setMinimumHeight(dp(48));
         layoutBackground = new android.graphics.drawable.GradientDrawable();
         layoutBackground.setColor(Color.argb(190, 255, 255, 255));
         layoutBackground.setCornerRadius(dp(16));
