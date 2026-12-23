@@ -327,4 +327,18 @@ for path in files:
 print(f"Parsed {len(files)} permission and overlay XML files.")
 PY
 
+
+# Userdata must retain F2FS POSIX fsync semantics and encryption.
+python3 - "$TEST_DEVICE_DIR/rootdir/etc/fstab.mt6893" <<'PY'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text().splitlines()
+userdata = next((line for line in lines if "/dev/block/by-name/userdata" in line), None)
+assert userdata, "userdata fstab entry missing"
+assert "fsync_mode=posix" in userdata
+assert "fsync_mode=nobarrier" not in userdata
+assert "fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt" in userdata
+assert "fsverity" in userdata
+PY
+
 echo "Preflight positive, warning, and negative tests passed."
