@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The AETHER OS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<profiles xmlns:launcher="http://schemas.android.com/apk/res-auto">
+    <!-- Simple: spacious, four-column iOS-style home grid. This is the first-boot default. -->
+    <grid-option
+        launcher:name="aether_simple"
+        launcher:title="AETHER Simple"
+        launcher:numRows="5"
+        launcher:numColumns="4"
+        launcher:numAllAppsColumns="4"
+        launcher:numFolderRows="3"
+        launcher:numFolderColumns="3"
+        launcher:numHotseatIcons="4"
+        launcher:dbFile="aether_simple.db"
+        launcher:defaultLayoutId="@xml/default_workspace_4x5"
+        launcher:deviceCategory="phone">
+        <display-option
+            launcher:name="Nord 2"
+            launcher:minWidthDps="320"
+            launcher:minHeightDps="700"
+            launcher:iconImageSize="56"
+            launcher:iconTextSize="12.0"
+            launcher:allAppsIconSize="48"
+            launcher:allAppsIconTextSize="12.0"
+            launcher:allAppsBorderSpace="12"
+            launcher:allAppsCellHeight="96"
+            launcher:canBeDefault="true" />
+    </grid-option>
+
+    <!-- Balanced: five-column home grid with a four-icon dock. -->
+    <grid-option
+        launcher:name="aether_balanced"
+        launcher:title="AETHER Balanced"
+        launcher:numRows="5"
+        launcher:numColumns="5"
+        launcher:numAllAppsColumns="5"
+        launcher:numFolderRows="4"
+        launcher:numFolderColumns="4"
+        launcher:numHotseatIcons="4"
+        launcher:dbFile="aether_balanced.db"
+        launcher:defaultLayoutId="@xml/default_workspace_5x5"
+        launcher:deviceCategory="phone">
+        <display-option
+            launcher:name="Nord 2"
+            launcher:minWidthDps="320"
+            launcher:minHeightDps="700"
+            launcher:iconImageSize="50"
+            launcher:iconTextSize="11.5"
+            launcher:allAppsIconSize="46"
+            launcher:allAppsIconTextSize="11.5"
+            launcher:allAppsBorderSpace="10"
+            launcher:allAppsCellHeight="92"
+            launcher:canBeDefault="false" />
+    </grid-option>
+
+    <!-- Dense: six rows for users who prioritize app density. -->
+    <grid-option
+        launcher:name="aether_dense"
+        launcher:title="AETHER Dense"
+        launcher:numRows="6"
+        launcher:numColumns="5"
+        launcher:numAllAppsColumns="5"
+        launcher:numFolderRows="5"
+        launcher:numFolderColumns="4"
+        launcher:numHotseatIcons="4"
+        launcher:dbFile="aether_dense.db"
+        launcher:defaultLayoutId="@xml/default_workspace_5x6"
+        launcher:deviceCategory="phone">
+        <display-option
+            launcher:name="Nord 2"
+            launcher:minWidthDps="320"
+            launcher:minHeightDps="700"
+            launcher:iconImageSize="46"
+            launcher:iconTextSize="11.0"
+            launcher:allAppsIconSize="44"
+            launcher:allAppsIconTextSize="11.0"
+            launcher:allAppsBorderSpace="8"
+            launcher:allAppsCellHeight="88"
+            launcher:canBeDefault="false" />
+    </grid-option>
+</profiles>
