@@ -35,3 +35,11 @@ TARGET_PRODUCT=aether_op6893 bash device/oplus/op6893/tools/aether-preflight.sh
 ```
 
 The script checks target selection, required local dependencies, GMS/OTA policy, and known insecure or unverified release settings. Warnings are intentional release blockers, not proof that a build is safe. The script does not compile, boot, or validate hardware.
+
+To exercise the preflight's pass/fail behavior in an isolated synthetic source tree (no full Android checkout required), run:
+
+```sh
+bash device/oplus/op6893/tools/test-aether-preflight.sh
+```
+
+The product also exports namespaced `ro.aether.*` identity properties. These identify the engineering build and do not alter or spoof the Android build fingerprint.
