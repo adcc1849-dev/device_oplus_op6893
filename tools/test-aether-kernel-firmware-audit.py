@@ -32,7 +32,21 @@ def check(data, expected_errors):
             assert not errors, errors
 
 
+def test_schema_contract():
+    schema_path = MODULE.parent.parent / "configs/security/kernel-cve-inventory.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    assert schema["properties"]["schema_version"]["const"] == 1
+    assert schema["properties"]["entries"]["minItems"] == 1
+    entry = schema["properties"]["entries"]["items"]
+    assert set(entry["properties"]["component"]["enum"]) == {"kernel", "vendor_module", "firmware"}
+    assert set(entry["properties"]["status"]["enum"]) == {
+        "fixed", "not_affected", "affected", "under_investigation"
+    }
+    assert "fix_commit" in entry["allOf"][0]["then"]["required"]
+
+
 def main():
+    test_schema_contract()
     base = {
         "schema_version": 1,
         "kernel_commit": COMMIT,
