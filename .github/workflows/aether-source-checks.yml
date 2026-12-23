@@ -413,9 +413,11 @@ jobs:
             "kernel_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "kernel_version": "6.1.0",
             "cve_review_date": "2026-12-23",
+            "cve_inventory_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
             "vendor_module_manifest_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "firmware_build": "DN2101_A.20",
             "firmware_variant": "DN2101",
+            "firmware_manifest_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
             "vintf_validation": true,
             "selinux_enforcing": true,
             "selinux_policy_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
@@ -426,6 +428,24 @@ jobs:
             --kernel-makefile "$temp/kernel/Makefile" \
             --board-config "$temp/BoardConfig.mk" \
             --security-evidence "$temp/evidence.json" --release
+          python3 - "$temp/evidence.json" "$temp/no_cve_hash.json" <<'PY'
+          import json
+          import sys
+          source, target = sys.argv[1:]
+          with open(source, encoding="utf-8") as stream:
+              data = json.load(stream)
+          del data["cve_inventory_sha256"]
+          with open(target, "w", encoding="utf-8") as stream:
+              json.dump(data, stream)
+          PY
+          if python3 tools/aether-kernel-firmware-audit.py \
+            --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
+            --kernel-makefile "$temp/kernel/Makefile" \
+            --board-config "$temp/BoardConfig.mk" \
+            --security-evidence "$temp/no_cve_hash.json" --release; then
+            echo "Kernel audit unexpectedly accepted missing CVE inventory hash" >&2
+            exit 1
+          fi
           sed 's/"selinux_enforcing": true/"selinux_enforcing": false/' "$temp/evidence.json" > "$temp/non_enforcing.json"
           if python3 tools/aether-kernel-firmware-audit.py \
             --defconfig "$temp/kernel/arch/arm64/configs/mt6893_defconfig" \
