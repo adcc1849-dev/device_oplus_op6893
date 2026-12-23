@@ -7,7 +7,7 @@ from pathlib import Path
 
 def read_make_vars(path):
     text = Path(path).read_text(encoding="utf-8")
-    logical = re.sub(r"\\\\\n[ \t]*", " ", text)
+    logical = re.sub(r"\\\n[ \t]*", " ", text)
     values = {}
     for line in logical.splitlines():
         match = re.match(r"^\s*(BOARD_AVB_[A-Z0-9_]+)\s*(?::=|\+=|\?=|=)\s*(.*?)\s*(?:#.*)?$", line)
