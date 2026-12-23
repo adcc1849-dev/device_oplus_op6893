@@ -16,6 +16,10 @@
         android:label="@string/app_name"
         android:theme="@style/AetherLauncherTheme">
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="AETHER Home settings" />
+        <activity
             android:name=".HomeActivity"
             android:exported="true"
             android:launchMode="singleTask"
