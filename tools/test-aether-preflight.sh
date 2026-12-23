@@ -101,7 +101,8 @@ for expected in \
     fi
 done
 if [[ "$RELEASE_OUTPUT" == *"Kernel and firmware evidence passed release audit"* ]] || \
-   [[ "$RELEASE_OUTPUT" == *"OTA image destinations match the supplied device partition inventory"* ]]; then
+   [[ "$RELEASE_OUTPUT" == *"OTA image destinations match the supplied device partition inventory"* ]] || \
+   [[ "$RELEASE_OUTPUT" == *"Full Android target-files and physical-device validation evidence passed"* ]]; then
     echo "Release preflight emitted a success message without device evidence" >&2
     printf '%s\\n' "$RELEASE_OUTPUT" >&2
     exit 1
