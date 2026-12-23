@@ -187,6 +187,8 @@ def main():
         )
         for error in evidence_errors:
             blockers.append(error)
+        if not evidence_errors:
+            print("[PASS] Camera compatibility evidence validated against config, blob manifest and runtime report.")
     elif args.release:
         blockers.append("release mode requires on-device camera compatibility evidence")
     else:
