@@ -51,6 +51,10 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as source:
     dependencies = json.load(source)
 
+if not isinstance(dependencies, list) or not dependencies:
+    print("Dependency manifest must be a non-empty JSON array")
+    raise SystemExit(1)
+
 required = {
     "vendor/oplus/op6893",
     "kernel/oplus/mt6893",
@@ -66,11 +70,20 @@ if missing:
 top = sys.argv[2]
 seen = set()
 for entry in dependencies:
+    if not isinstance(entry, dict):
+        print(f"Dependency entry must be an object: {entry!r}")
+        raise SystemExit(1)
     for field in ("repository", "branch", "target_path"):
-        if not entry.get(field):
-            print(f"Dependency entry is missing {field}: {entry}")
+        if not isinstance(entry.get(field), str) or not entry[field].strip():
+            print(f"Dependency entry has missing or invalid {field}: {entry!r}")
             raise SystemExit(1)
     target = entry["target_path"]
+    normalized = os.path.normpath(target)
+    if (os.path.isabs(target) or normalized == ".."
+            or normalized.startswith(".." + os.sep)
+            or normalized != target or "\\\\" in target):
+        print(f"Unsafe or non-normalized dependency target_path: {target!r}")
+        raise SystemExit(1)
     if target in seen:
         print(f"Duplicate dependency target_path: {target}")
         raise SystemExit(1)
