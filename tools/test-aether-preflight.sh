@@ -82,4 +82,27 @@ if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh
     exit 1
 fi
 
+# Path traversal in a dependency target must be rejected.
+python3 - "$TEST_DEVICE_DIR/evolution.dependencies" <<'PY'
+import json
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as source:
+    data = json.load(source)
+data[0]["target_path"] = "../outside"
+with open(path, "w", encoding="utf-8") as target:
+    json.dump(data, target)
+PY
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted a path-traversal target" >&2
+    exit 1
+fi
+
+# Non-object manifest entries must fail cleanly rather than crash validation.
+printf '%s\\n' '[null]' > "$TEST_DEVICE_DIR/evolution.dependencies"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >/dev/null 2>&1; then
+    echo "Preflight unexpectedly accepted a non-object dependency entry" >&2
+    exit 1
+fi
+
 echo "Preflight positive, warning, and negative tests passed."
