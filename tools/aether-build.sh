@@ -33,7 +33,7 @@ if [[ ! -d "$TOP/kernel/oplus/mt6893" ]]; then
 fi
 
 python3 "$DEVICE_DIR/tools/aether-vendor-provenance-audit.py" \
-    --vendor-dir "$TOP/vendor/oplus/op6893"
+    --vendor-dir "$TOP/vendor/oplus/op6893" --proprietary-files "$DEVICE_DIR/proprietary-files.txt"
 
 TARGET_PRODUCT="$PRODUCT" bash "$DEVICE_DIR/tools/aether-preflight.sh"
 
