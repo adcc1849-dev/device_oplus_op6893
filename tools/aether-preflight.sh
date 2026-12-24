@@ -61,6 +61,19 @@ require_file "$DEVICE_DIR/proprietary-files.txt"
 require_file "$DEVICE_DIR/device.mk"
 require_file "$DEVICE_DIR/releasetools.py"
 require_file "$DEVICE_DIR/evolution.dependencies"
+require_file "$DEVICE_DIR/tools/aether-vendor-provenance-audit.py"
+require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
+
+if [ -d "$TOP/vendor/oplus/op6893/.git" ]; then
+    if python3 "$DEVICE_DIR/tools/aether-vendor-provenance-audit.py" \
+        --vendor-dir "$TOP/vendor/oplus/op6893" $([ "$RELEASE_MODE" = "1" ] && printf '%s' '--release'); then
+        pass "Pinned vendor source snapshot and provenance audit completed"
+    else
+        fail "Vendor source/provenance audit failed"
+    fi
+else
+    fail "vendor/oplus/op6893 is not a Git checkout; exact source revision cannot be verified"
+fi
 require_file "$DEVICE_DIR/configs/vintf/manifest.xml"
 require_file "$DEVICE_DIR/configs/vintf/device_framework_matrix.xml"
 require_file "$DEVICE_DIR/configs/vintf/framework_compatibility_matrix.xml"
