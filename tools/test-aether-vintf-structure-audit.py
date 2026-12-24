@@ -61,6 +61,23 @@ def main():
         errors = AUDIT.audit(path, "device")
         assert any("duplicate instance" in item for item in errors), errors
 
+        duplicate_version = valid.replace(
+            "<version>2.0-2</version>",
+            "<version>2.0-2</version><version>2.0-2</version>"
+        )
+        path.write_text(duplicate_version, encoding="utf-8")
+        errors = AUDIT.audit(path, "device")
+        assert any("duplicate HAL version" in item for item in errors), errors
+
+        duplicate_interface = valid.replace(
+            "<interface><name>IExample</name><instance>default</instance></interface>",
+            "<interface><name>IExample</name><instance>default</instance></interface>"
+            "<interface><name>IExample</name><instance>other</instance></interface>"
+        )
+        path.write_text(duplicate_interface, encoding="utf-8")
+        errors = AUDIT.audit(path, "device")
+        assert any("duplicate interface declaration" in item for item in errors), errors
+
     print("VINTF structure, HIDL version-range and AIDL fqname regression tests passed.")
 
 
