@@ -30,7 +30,7 @@ def validate_manifest_header(path):
         return [f"cannot read proprietary blob manifest {path}: {error}"]
     header = next((line.lstrip("# ").strip() for line in lines
                    if line.strip()), "")
-    match = re.search(r"(DN2101_11_[A-Z]\\.\\d+[^ ]*)", header)
+    match = re.search(r"(DN2101_11_[A-Z]\.\d+[^ ]*)", header)
     if not match:
         return ["proprietary-files.txt does not declare a verifiable DN2101 firmware source"]
     source_build = match.group(1)
