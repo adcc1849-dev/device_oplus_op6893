@@ -27,6 +27,15 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Check out pinned MT6893 vendor source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: Evolution-X-Devices/vendor_oplus_op6893
+          ref: bd964ff80aa2f3848276d44b9e87ac63ed3c66ce
+          path: vendor/oplus/op6893
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Audit pinned MT6893 kernel source and defconfig
         run: |
           set -euo pipefail
@@ -925,264 +934,29 @@ jobs:
           python3 -m py_compile tools/aether-ota-partition-audit.py tools/aether-capture-partition-inventory.py tools/test-aether-ota-partition-audit.py
           python3 tools/test-aether-ota-partition-audit.py
           python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 | tee ota-audit.txt
-          for partition in dtbo vbmeta vbmeta_system vbmeta_vendor; do
-            grep -Fq "$partition" ota-audit.txt
-          done
-          grep -Fq 'no verified device partition inventory supplied' ota-audit.txt
+          grep -Fq '[SAFE-DISABLED]' ota-audit.txt
           if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --release; then
-            echo "OTA audit unexpectedly passed without a device partition inventory" >&2
+            echo "OTA audit unexpectedly permitted release while the fail-closed policy is active" >&2
             exit 1
           fi
-          temp="$(mktemp -d)"
-          trap 'rm -rf "$temp"' EXIT
-          cat > "$temp/fastboot.txt" <<'EOF'
-          (bootloader) product: oplus6893
-          (bootloader) unlocked: yes
-          (bootloader) secure: yes
-          (bootloader) current-slot: none
-          (bootloader) is-userspace: no
-          (bootloader) version-bootloader: test-bootloader
-          (bootloader) partition-size:boot: 0x02000000
-          (bootloader) partition-size:recovery: 0x08000000
-          (bootloader) partition-size:dtbo: 0x00800000
-          (bootloader) partition-size:vbmeta: 0x00100000
-          (bootloader) partition-size:vbmeta_system: 0x00100000
-          (bootloader) partition-size:vbmeta_vendor: 0x00100000
-          (bootloader) partition-size:userdata: 0x1afb7f8000
-          (bootloader) partition-size:metadata: 0x02000000
-          (bootloader) partition-size:misc: 0x00100000
-          (bootloader) partition-size:super: 0x260000000
-          EOF
-          python3 - "$temp/fastboot.txt" rootdir/etc/fstab.mt6893 <<'PY'
-          import re
-          import sys
-          from pathlib import Path
-          fastboot_path, fstab_path = map(Path, sys.argv[1:])
-          fastboot = fastboot_path.read_text(encoding="utf-8")
-          fstab = fstab_path.read_text(encoding="utf-8")
-          existing = set(re.findall(r"partition-size:([A-Za-z0-9_]+)", fastboot))
-          declared = set(re.findall(r"/dev/block/by-name/([A-Za-z0-9_]+)", fstab))
-          additions = [f"(bootloader) partition-size:{name}: 0x00100000"
-                       for name in sorted(declared - existing)]
-          if additions:
-              fastboot_path.write_text(fastboot.rstrip() + "\n" + "\n".join(additions) + "\n",
-                                       encoding="utf-8")
-          PY
-          cat > "$temp/lpdump.txt" <<'EOF'
-          Partition table:
-            Name: system
-            Name: system_ext
-            Name: vendor
-            Name: product
-            Name: odm
-          Group table:
-            Name: main
-            Maximum size: 10196353024 bytes
-          Block device table:
-            Partition name: super
-            Size: 10200547328 bytes
-          EOF
-          python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/fastboot.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/inventory.json"
-          grep -Fq '"release_ready": true' "$temp/inventory.json"
-          grep -Fq '"schema_version": 2' "$temp/inventory.json"
-          grep -Fq '"main": 10196353024' "$temp/inventory.json"
-          python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release
-          python3 - "$temp/bad_fstab.mt6893" <<'PY'
-          import sys
-          from pathlib import Path
-          source = Path("rootdir/etc/fstab.mt6893").read_text(encoding="utf-8")
-          old = "system                                                  /system"
-          assert old in source
-          Path(sys.argv[1]).write_text(source.replace(old, "system_missing                                          /system"),
-                                       encoding="utf-8")
-          PY
-          if python3 tools/aether-ota-partition-audit.py releasetools.py "$temp/bad_fstab.mt6893" \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted an fstab logical partition absent from lpdump" >&2
-            exit 1
-          fi
-          python3 - "$temp/bad_releasetools.py" <<'PY'
-          import sys
+          python3 - <<'PY'
+          import ast
           from pathlib import Path
           source = Path("releasetools.py").read_text(encoding="utf-8")
-          old = '"/dev/block/by-name/dtbo"'
-          assert old in source
-          Path(sys.argv[1]).write_text(source.replace(old, '"/dev/block/by-name/lk"', 1), encoding="utf-8")
+          tree = ast.parse(source)
+          assert "AETHER OTA disabled:" in source
+          assert any(isinstance(node, ast.Raise) for node in ast.walk(tree))
+          assert "package_extract_file(" not in source
+          print("OTA remains fail-closed and emits no direct image writes.")
           PY
-          if python3 tools/aether-ota-partition-audit.py "$temp/bad_releasetools.py" rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted a mismatched dtbo image destination" >&2
-            exit 1
-          fi
-          python3 - "$temp/unmodeled_write_releasetools.py" <<'PY'
-          import sys
-          from pathlib import Path
-          source = Path("releasetools.py").read_text(encoding="utf-8")
-          source += """
 
-
-          def UnexpectedWrite(info):
-            command = 'package_extract_file("boot.img", "/dev/block/by-name/boot");'
-            info.script.AppendExtra(command)
-          """
-          Path(sys.argv[1]).write_text(source, encoding="utf-8")
-          PY
-          if python3 tools/aether-ota-partition-audit.py "$temp/unmodeled_write_releasetools.py" rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted an unmodeled direct partition write" >&2
-            exit 1
-          fi
-          sed 's/AB_OTA_UPDATER := false/AB_OTA_UPDATER := true/' device.mk > "$temp/ab_device_config.mk"
-          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk \
-            --device-config "$temp/ab_device_config.mk" --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted non-A/B device evidence with A/B BoardConfig" >&2
-            exit 1
-          fi
-          python3 - "$temp/inventory.json" "$temp/bad_inventory.json" <<'PY'
-          import json
-          import sys
-          source, target = sys.argv[1:]
-          with open(source, encoding="utf-8") as stream:
-              data = json.load(stream)
-          data["direct_partitions"].remove("vbmeta_vendor")
-          data["release_ready"] = True
-          with open(target, "w", encoding="utf-8") as stream:
-              json.dump(data, stream)
-          PY
-          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/bad_inventory.json" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted an incomplete device inventory" >&2
-            exit 1
-          fi
-          python3 - "$temp/inventory.json" "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" "$temp/mismatch_size_inventory.json" "$temp/zero_size_inventory.json" "$temp/mismatch_super_inventory.json" "$temp/mismatch_group_inventory.json" <<'PY'
-          import copy
-          import datetime
-          import json
-          import sys
-          source, stale_path, name_path, size_path, mismatch_path, zero_path, mismatch_super_path, mismatch_group_path = sys.argv[1:]
-          with open(source, encoding="utf-8") as stream:
-              base = json.load(stream)
-          stale = copy.deepcopy(base)
-          stale["captured_at_utc"] = (datetime.datetime.now(datetime.timezone.utc)
-                                      - datetime.timedelta(days=31)).isoformat()
-          bad_name = copy.deepcopy(base)
-          bad_name["direct_partitions"][0] = {"not": "a partition name"}
-          bad_size = copy.deepcopy(base)
-          del bad_size["partition_sizes_bytes"]["vbmeta_vendor"]
-          mismatch = copy.deepcopy(base)
-          mismatch["partition_sizes_bytes"]["dtbo"] += 4096
-          zero_size = copy.deepcopy(base)
-          zero_size["partition_sizes_bytes"]["vbmeta_system"] = 0
-          mismatch_super = copy.deepcopy(base)
-          mismatch_super["super_block_device_sizes_bytes"]["super"] += 4096
-          mismatch_group = copy.deepcopy(base)
-          mismatch_group["logical_partition_group_sizes_bytes"]["main"] += 4096
-          for path, data in ((stale_path, stale), (name_path, bad_name), (size_path, bad_size), (mismatch_path, mismatch), (zero_path, zero_size), (mismatch_super_path, mismatch_super), (mismatch_group_path, mismatch_group)):
-              with open(path, "w", encoding="utf-8") as stream:
-                  json.dump(data, stream)
-          PY
-          for invalid in "$temp/stale_inventory.json" "$temp/bad_name_inventory.json" "$temp/bad_size_inventory.json" "$temp/mismatch_size_inventory.json" "$temp/zero_size_inventory.json" "$temp/mismatch_super_inventory.json" "$temp/mismatch_group_inventory.json"; do
-            if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 --partition-inventory "$invalid" --board-config BoardConfig.mk --device-config device.mk \
-              --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-              echo "OTA audit unexpectedly accepted invalid device evidence: $invalid" >&2
-              exit 1
-            fi
-          done
-          printf 'dtbo\nvbmeta\nvbmeta_system\nvbmeta_vendor\n' > "$temp/legacy_inventory.txt"
-          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/legacy_inventory.txt" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted an unverified text inventory for release" >&2
-            exit 1
-          fi
-          sed 's/product: oplus6893/product: cupida/' "$temp/fastboot.txt" > "$temp/tampered_fastboot.txt"
-          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/tampered_fastboot.txt" --lpdump-evidence "$temp/lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted fastboot evidence that differs from the inventory digest" >&2
-            exit 1
-          fi
-          sed 's/Name: system_ext/Name: vendor_ext/' "$temp/lpdump.txt" > "$temp/tampered_lpdump.txt"
-          if python3 tools/aether-ota-partition-audit.py releasetools.py rootdir/etc/fstab.mt6893 \
-            --partition-inventory "$temp/inventory.json" --board-config BoardConfig.mk --device-config device.mk \
-            --fastboot-evidence "$temp/fastboot.txt" --lpdump-evidence "$temp/tampered_lpdump.txt" --release; then
-            echo "OTA audit unexpectedly accepted lpdump evidence that differs from the inventory digest" >&2
-            exit 1
-          fi
-          sed 's/unlocked: yes/unlocked: no/' "$temp/fastboot.txt" > "$temp/locked_fastboot.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/locked_fastboot.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/locked_inventory.json"; then
-            echo "Partition capture unexpectedly accepted a locked bootloader" >&2
-            exit 1
-          fi
-          sed 's/is-userspace: no/is-userspace: yes/' "$temp/fastboot.txt" > "$temp/fastbootd.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/fastbootd.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/fastbootd_inventory.json"; then
-            echo "Partition capture unexpectedly accepted fastbootd metadata" >&2
-            exit 1
-          fi
-          sed '/is-userspace: no/a (bootloader) current-slot: a' "$temp/fastboot.txt" > "$temp/ab_fastboot.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/ab_fastboot.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/ab_inventory.json"; then
-            echo "Partition capture unexpectedly accepted A/B slot metadata for the non-A/B device tree" >&2
-            exit 1
-          fi
-          sed 's/current-slot: none/current-slot: a/' "$temp/fastboot.txt" > "$temp/ab_fastboot.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/ab_fastboot.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/ab_inventory.json"; then
-            echo "Partition capture unexpectedly accepted A/B slot evidence with non-A/B OTA config" >&2
-            exit 1
-          fi
-          sed '/current-slot: none/d' "$temp/fastboot.txt" > "$temp/no_slot_fastboot.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/no_slot_fastboot.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/no_slot_inventory.json"; then
-            echo "Partition capture unexpectedly accepted missing slot evidence" >&2
-            exit 1
-          fi
-          sed '/Maximum size:/d' "$temp/lpdump.txt" > "$temp/no_group_size_lpdump.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/fastboot.txt" --lpdump "$temp/no_group_size_lpdump.txt" \
-            --output "$temp/no_group_size_inventory.json"; then
-            echo "Partition capture unexpectedly accepted missing logical group size evidence" >&2
-            exit 1
-          fi
-          sed 's/Maximum size: 10196353024/Maximum size: 10200547329/' "$temp/lpdump.txt" > "$temp/oversized_group_lpdump.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/fastboot.txt" --lpdump "$temp/oversized_group_lpdump.txt" \
-            --output "$temp/oversized_group_inventory.json"; then
-            echo "Partition capture unexpectedly accepted a logical group larger than super" >&2
-            exit 1
-          fi
-          cp "$temp/fastboot.txt" "$temp/conflicting_fastboot.txt"
-          echo '(bootloader) partition-size:boot: 0x02000001' >> "$temp/conflicting_fastboot.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/conflicting_fastboot.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/conflicting_inventory.json"; then
-            echo "Partition capture unexpectedly accepted conflicting duplicate boot sizes" >&2
-            exit 1
-          fi
-          sed 's/partition-size:super: 0x260000000/partition-size:super: 0x260000001/' \
-            "$temp/fastboot.txt" > "$temp/mismatched_super_fastboot.txt"
-          if python3 tools/aether-capture-partition-inventory.py \
-            --fastboot "$temp/mismatched_super_fastboot.txt" --lpdump "$temp/lpdump.txt" \
-            --output "$temp/mismatched_super_inventory.json"; then
-            echo "Partition capture unexpectedly accepted fastboot/lpdump super size mismatch" >&2
-            exit 1
-          fi
+      - name: Audit pinned vendor source and A.20 provenance
+        run: |
+          python3 -m py_compile tools/aether-vendor-provenance-audit.py tools/test-aether-vendor-provenance-audit.py
+          python3 tools/test-aether-vendor-provenance-audit.py
+          python3 tools/aether-vendor-provenance-audit.py --vendor-dir vendor/oplus/op6893
+          grep -Fq '"status": "UNVERIFIED"' configs/compatibility/dn2101-a20-vendor-lock.json
+          echo "Pinned source snapshot recorded; A.20 firmware provenance intentionally remains a release blocker."
 
       - name: Link AETHER Home Android resources and compile Java
         run: |
