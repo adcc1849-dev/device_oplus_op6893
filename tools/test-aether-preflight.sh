@@ -76,6 +76,16 @@ assert_output_contains "BOARD_AVB_KEY_PATH is unset; platform build defaults top
 assert_output_contains "OTA releasetools writes boot-chain images unconditionally"
 assert_output_contains "Vendor SPL is pinned to 2025-07-05"
 assert_output_contains "Kernel command line explicitly enables SELinux enforcing mode"
+
+# The source preflight must fail closed if the enforcing argument is removed.
+cp "$TEST_DEVICE_DIR/BoardConfig.mk" "$TEST_DEVICE_DIR/BoardConfig.with_enforcing.mk"
+sed -i 's/ enforcing=1$//' "$TEST_DEVICE_DIR/BoardConfig.mk"
+if TARGET_PRODUCT=aether_op6893 bash "$TEST_DEVICE_DIR/tools/aether-preflight.sh" >"$TMP_ROOT/missing_enforcing.log" 2>&1; then
+    echo "Preflight accepted SELINUX_DEVELOP without enforcing=1" >&2
+    exit 1
+fi
+grep -Fq "BOARD_KERNEL_CMDLINE must pass enforcing=1" "$TMP_ROOT/missing_enforcing.log"
+mv "$TEST_DEVICE_DIR/BoardConfig.with_enforcing.mk" "$TEST_DEVICE_DIR/BoardConfig.mk"
 assert_output_contains "Kernel hardening was inspected; exact CVE, vendor-module and firmware evidence remains required"
 assert_output_contains "No Google hotword enrollment components or permission grants are copied"
 assert_output_contains "No Google-specific SELinux domain or hotword permission residue remains"
