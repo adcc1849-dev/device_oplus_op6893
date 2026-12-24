@@ -30,6 +30,9 @@ def main():
         malformed = aidl_valid.replace("IRadioStable/OplusRadio0", "@1.0::IRadioStable/OplusRadio0")
         path.write_text(malformed, encoding="utf-8")
         assert any("malformed AIDL fqname" in item for item in AUDIT.audit(path, "device"))
+        malformed_instance = aidl_valid.replace("IRadioStable/OplusRadio0", "IRadioStable/slot/extra")
+        path.write_text(malformed_instance, encoding="utf-8")
+        assert any("malformed AIDL fqname" in item for item in AUDIT.audit(path, "device"))
 
     valid = """<manifest version="4.0" type="device" target-level="6">
       <hal format="hidl">
