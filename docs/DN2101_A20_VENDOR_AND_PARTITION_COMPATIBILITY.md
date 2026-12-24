@@ -98,3 +98,32 @@ remains a separate acceptance gate.
 build/release ready.** The vendor commit is now pinned as an auditable source
 snapshot, but its extraction provenance is unknown. The partition auditor
 cannot produce a truthful device inventory without actual DN2101 evidence.
+
+
+## Newly confirmed vendor-source mismatch
+
+The first line of the device tree's `proprietary-files.txt` states:
+`Unpinned common blobs from DN2101_11_A.01_250711`. The target firmware is
+DN2101_11_A.20. This is direct repository evidence that at least the listed
+unpinned common blob set is sourced from A.01 rather than the required A.20
+baseline. It does not prove every A.01 blob fails on A.20, but it means the
+current blob manifest cannot be accepted as an exact A.20 extraction.
+
+The vendor provenance audit now parses that header and reports the mismatch.
+Do not silence the blocker by editing the header. Resolve it by comparing the
+actual A.20 vendor/ODM files and replacing/re-pinning only blobs whose hashes,
+interfaces and runtime behavior are verified.
+
+A read-only capture helper is available at
+`tools/aether-capture-stock-vendor.sh`. Run it from Termux on the CMF helper
+phone while the Nord 2 is booted normally, USB debugging is enabled and the
+helper is authorized:
+
+```sh
+bash device/oplus/op6893/tools/aether-capture-stock-vendor.sh dn2101-a20-stock-capture
+```
+
+It verifies the live device reports DN2101 India A.20, pulls `/vendor`,
+`/odm` and system VINTF files, and hashes the capture. It is read-only and
+does not require root. The resulting directory can be zipped and supplied for
+the detailed comparison.
