@@ -45,7 +45,7 @@ def main():
     bad_columns = """/dev/block/by-name/system /system ext4 ro wait
 """
     _, findings = run(bad_columns)
-    assert any("expected 6 fields" in item for item in findings), findings
+    assert any("expected 5 fields" in item for item in findings), findings
 
     print("fstab static audit regression tests passed.")
 
