@@ -211,6 +211,11 @@ jobs:
           print(f"Parsed {len(files)} permission and overlay XML files.")
           PY
 
+      - name: Verify OTA generation fails closed
+        run: |
+          python3 -m py_compile releasetools.py tools/test-aether-releasetools.py
+          python3 tools/test-aether-releasetools.py
+
       - name: Test and report fstab mount conflicts
         run: |
           python3 -m py_compile tools/aether-fstab-audit.py tools/test-aether-fstab-audit.py
