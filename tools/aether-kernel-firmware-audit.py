@@ -204,7 +204,7 @@ def main():
         board = args.board_config.read_text(encoding="utf-8", errors="replace")
     if effective_config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
         if not re.search(
-            r"(?m)^\\s*BOARD_KERNEL_CMDLINE\\s*:?=.*(?:^|[\\s,])enforcing=1(?:[\\s,]|$)",
+            r"(?m)^\s*BOARD_KERNEL_CMDLINE\s*:?=.*(?:^|[\s,])enforcing=1(?:[\s,]|$)",
             board,
         ):
             blockers.append(
