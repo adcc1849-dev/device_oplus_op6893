@@ -16,6 +16,8 @@ mkdir -p "$TEST_DEVICE_DIR" \
     "$TMP_ROOT/kernel/oplus/mt6893"
 cp -a "$SOURCE_DEVICE_DIR/." "$TEST_DEVICE_DIR/"
 : > "$TMP_ROOT/vendor/oplus/op6893/op6893-vendor.mk"
+git -C "$TMP_ROOT/vendor/oplus/op6893" init -q
+git -C "$TMP_ROOT/vendor/oplus/op6893" -c user.name=AETHER -c user.email=aether@example.invalid commit --allow-empty -qm "synthetic vendor checkout"
 mkdir -p "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera"
 cat > "$TMP_ROOT/vendor/oplus/op6893/proprietary/odm/etc/camera/CameraHWConfiguration.config" <<'EOF'
 [ProjectInfo]
@@ -73,7 +75,9 @@ assert_output_contains "Every active camera sensor has both an ODM tuning blob a
 assert_output_contains "AVB flags 3 disable verification and hashtree"
 assert_output_contains "AOSP test AVB private key path is still configured"
 assert_output_contains "BOARD_AVB_KEY_PATH is unset; platform build defaults top-level vbmeta to AOSP testkey_rsa4096.pem"
-assert_output_contains "OTA releasetools writes boot-chain images unconditionally"
+assert_output_contains "OTA generation is deliberately disabled"
+assert_output_contains "vendor checkout must be pinned to bd964ff80aa2f3848276d44b9e87ac63ed3c66ce"
+assert_output_contains "DN2101 A.20 extraction provenance file is missing"
 assert_output_contains "Vendor SPL is pinned to 2025-07-05"
 assert_output_contains "Kernel command line explicitly enables SELinux enforcing mode"
 
