@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the A.20 vendor provenance gate."""
 import importlib.util
+import tempfile
 from pathlib import Path
 
 PATH = Path(__file__).with_name("aether-vendor-provenance-audit.py")
@@ -29,6 +30,12 @@ def valid():
 
 def main():
     assert AUDIT.validate_provenance(valid()) == []
+    with tempfile.TemporaryDirectory() as directory:
+        manifest = Path(directory) / "proprietary-files.txt"
+        manifest.write_text("# Unpinned common blobs from DN2101_11_A.20\n", encoding="utf-8")
+        assert AUDIT.validate_manifest_header(manifest) == []
+        manifest.write_text("# Unpinned common blobs from DN2101_11_A.01_250711\n", encoding="utf-8")
+        assert any("A.01" in error for error in AUDIT.validate_manifest_header(manifest))
     wrong_device = valid()
     wrong_device["device_model"] = "RMX3031"
     assert any("device_model" in error for error in AUDIT.validate_provenance(wrong_device))
