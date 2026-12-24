@@ -18,10 +18,10 @@ def parse_fstab(path):
         if not line:
             continue
         fields = line.split()
-        if len(fields) != 6:
-            errors.append(f"line {number}: expected 6 fields, found {len(fields)}")
+        if len(fields) != 5:
+            errors.append(f"line {number}: expected 5 fields, found {len(fields)}")
             continue
-        source, mount_point, fs_type, mount_options, fs_mgr_flags, *_ = fields
+        source, mount_point, fs_type, mount_options, fs_mgr_flags = fields
         entries.append({
             "line": number, "source": source, "mount": mount_point,
             "type": fs_type, "mount_options": mount_options,
