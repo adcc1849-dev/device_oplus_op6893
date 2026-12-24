@@ -12,7 +12,7 @@
   "kernel_commit": "62ed02cb0e66ae38751898aa52dcfbffbc9cae84",
   "extraction_verified": false,
   "status": "UNVERIFIED",
-  "reason": "The public vendor repository does not establish that its proprietary blobs were extracted from DN2101_11_A.20. No device-derived stock OTA hash, extraction manifest, or blob inventory hash has been supplied.",
+  "reason": "The public vendor history contains shared MT6893/common imports and explicit cross-device sources (for example A055F Bluetooth firmware, A145P Bluetooth firmware, OP5339L1 IMS, and RMX3031 audio firmware). A June 2024 commit says it regenerated from an F13 vendor source. The current generated proprietary manifest does not establish extraction from DN2101_11_A.20. No A.20 OTA hash, device extraction manifest, or blob inventory hash has been supplied.",
   "required_evidence": [
     "SHA-256 of the exact DN2101 A.20 stock OTA package",
     "extraction tool and version/commit",
@@ -20,5 +20,12 @@
     "SHA-256 inventory of extracted vendor blobs",
     "A.20 vendor and ODM build properties and VINTF manifests",
     "comparison report matching active blob set and HALs to the device's A.20 vendor image"
+  ],
+  "known_history_findings": [
+    "36043937478bc67e1fea0edb413ce0e0de245af6: ossi: regen from F13 vendor (2024-06-12)",
+    "139a5af7935d639d4e899b4cc62a95a9feed58cb: Bluetooth firmware from A055FXXS5CXG1 (2024-08-13)",
+    "05f2f0d59407bac8ff2c3f3baf9afc0e67eae180: Bluetooth firmware from A145PXXU1AWA3 (2024-06-01)",
+    "8fe449a1: IMS stack from OP5339L1 (2024-09-19)",
+    "b0f7a837: tfa98xx smartpa firmware from RMX3031_EX01 (2026-04-17)"
   ]
 }
