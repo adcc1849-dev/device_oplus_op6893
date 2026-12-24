@@ -659,6 +659,10 @@ jobs:
           data["kernel_commit"] = subprocess.check_output(
               ["git", "-C", kernel, "rev-parse", "HEAD"], text=True
           ).strip()
+          # Bind evidence review date to the dynamically generated inventory date.
+          data["cve_review_date"] = json.loads(
+              cve_inventory.read_text(encoding="utf-8")
+          )["reviewed_on"]
           for field, path in (
               ("kernel_config_sha256", kernel_config),
               ("cve_inventory_sha256", cve_inventory),
