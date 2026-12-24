@@ -66,7 +66,7 @@ require_file "$TOP/vendor/oplus/op6893/op6893-vendor.mk"
 
 if [ -d "$TOP/vendor/oplus/op6893/.git" ]; then
     if python3 "$DEVICE_DIR/tools/aether-vendor-provenance-audit.py" \
-        --vendor-dir "$TOP/vendor/oplus/op6893" $([ "$RELEASE_MODE" = "1" ] && printf '%s' '--release'); then
+        --vendor-dir "$TOP/vendor/oplus/op6893" --proprietary-files "$DEVICE_DIR/proprietary-files.txt" $([ "$RELEASE_MODE" = "1" ] && printf '%s' '--release'); then
         warn "Vendor source audit ran; DN2101 A.20 extraction provenance remains unverified"
     else
         fail "Vendor source/provenance audit failed"
