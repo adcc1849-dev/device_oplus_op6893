@@ -53,6 +53,7 @@ require_file "$DEVICE_DIR/tools/aether-avb-key-custody.py"
 require_file "$DEVICE_DIR/tools/aether-camera-provenance-audit.py"
 require_file "$DEVICE_DIR/tools/aether-dac-audit.py"
 require_file "$DEVICE_DIR/tools/aether-ota-partition-audit.py"
+require_file "$DEVICE_DIR/tools/aether-fstab-audit.py"
 require_file "$DEVICE_DIR/tools/aether-capture-partition-inventory.py"
 require_file "$DEVICE_DIR/tools/aether-kernel-firmware-audit.py"
 require_file "$DEVICE_DIR/configs/security/kernel-cve-inventory.schema.json"
@@ -292,6 +293,19 @@ if command -v python3 >/dev/null 2>&1; then
         fail "Camera sensor/tuning provenance or on-device compatibility audit failed"
     fi
 
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+    if [ "$RELEASE_MODE" = "1" ]; then
+        if python3 "$DEVICE_DIR/tools/aether-fstab-audit.py" "$DEVICE_DIR/rootdir/etc/fstab.mt6893"; then
+            pass "fstab has no duplicate mount definitions or malformed option lists"
+        else
+            fail "fstab conflicts must be resolved against the exact DN2101 A.20 layout before release"
+        fi
+    else
+        python3 "$DEVICE_DIR/tools/aether-fstab-audit.py" "$DEVICE_DIR/rootdir/etc/fstab.mt6893" --report-only
+        warn "fstab conflicts remain an A.20 compatibility blocker; release mode will reject them"
+    fi
 fi
 
 if command -v python3 >/dev/null 2>&1; then
