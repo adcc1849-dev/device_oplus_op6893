@@ -19,6 +19,18 @@ def main():
     assert AUDIT.hidl_version_is_declared("1.6", ["1.2", "1.6"])
     assert not AUDIT.hidl_version_is_declared("1.5", ["1.2", "1.6"])
 
+    aidl_valid = """<manifest version="4.0" type="device" target-level="6">
+      <hal format="aidl"><name>vendor.example.radio</name><version>1</version>
+        <fqname>IRadioStable/OplusRadio0</fqname></hal>
+    </manifest>"""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "aidl.xml"
+        path.write_text(aidl_valid, encoding="utf-8")
+        assert AUDIT.audit(path, "device") == []
+        malformed = aidl_valid.replace("IRadioStable/OplusRadio0", "@1.0::IRadioStable/OplusRadio0")
+        path.write_text(malformed, encoding="utf-8")
+        assert any("malformed AIDL fqname" in item for item in AUDIT.audit(path, "device"))
+
     valid = """<manifest version="4.0" type="device" target-level="6">
       <hal format="hidl">
         <name>android.hardware.example</name>
@@ -46,7 +58,7 @@ def main():
         errors = AUDIT.audit(path, "device")
         assert any("duplicate instance" in item for item in errors), errors
 
-    print("VINTF structure and HIDL version-range regression tests passed.")
+    print("VINTF structure, HIDL version-range and AIDL fqname regression tests passed.")
 
 
 if __name__ == "__main__":
