@@ -12,14 +12,15 @@
   "kernel_commit": "62ed02cb0e66ae38751898aa52dcfbffbc9cae84",
   "extraction_verified": false,
   "status": "UNVERIFIED",
-  "reason": "The public vendor history contains shared MT6893/common imports and explicit cross-device sources (for example A055F Bluetooth firmware, A145P Bluetooth firmware, OP5339L1 IMS, and RMX3031 audio firmware). A June 2024 commit says it regenerated from an F13 vendor source. The current generated proprietary manifest does not establish extraction from DN2101_11_A.20. No A.20 OTA hash, device extraction manifest, or blob inventory hash has been supplied.",
+  "reason": "The device proprietary-files.txt explicitly declares its unpinned common blob source as DN2101_11_A.01_250711, not the required DN2101_11_A.20. The public vendor history also contains cross-device imports from A055F, A145P, OP5339L1 and RMX3031_EX01, plus an earlier F13 vendor regeneration. These sources are not proof of A.20 compatibility. No A.20 stock extraction hashes or device-derived comparison report has been supplied.",
   "required_evidence": [
     "SHA-256 of the exact DN2101 A.20 stock OTA package",
     "extraction tool and version/commit",
     "SHA-256 of the raw extraction manifest",
     "SHA-256 inventory of extracted vendor blobs",
     "A.20 vendor and ODM build properties and VINTF manifests",
-    "comparison report matching active blob set and HALs to the device's A.20 vendor image"
+    "comparison report matching active blob set and HALs to the device's A.20 vendor image",
+    "Read-only /vendor, /odm and VINTF capture from the live DN2101 A.20 device; compare all active files and hashes against the shared vendor snapshot"
   ],
   "known_history_findings": [
     "36043937478bc67e1fea0edb413ce0e0de245af6: ossi: regen from F13 vendor (2024-06-12)",
