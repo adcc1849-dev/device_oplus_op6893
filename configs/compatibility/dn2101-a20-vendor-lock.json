@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "device_model": "DN2101",
+  "device_family": "OP515BL1",
+  "project_id": "20827",
+  "firmware_build": "DN2101_11_A.20",
+  "vendor_repository": "Evolution-X-Devices/vendor_oplus_op6893",
+  "vendor_branch": "bka",
+  "vendor_commit": "bd964ff80aa2f3848276d44b9e87ac63ed3c66ce",
+  "kernel_repository": "Evolution-X-Devices/kernel_oplus_mt6893",
+  "kernel_branch": "bka",
+  "kernel_commit": "62ed02cb0e66ae38751898aa52dcfbffbc9cae84",
+  "extraction_verified": false,
+  "status": "UNVERIFIED",
+  "reason": "The public vendor repository does not establish that its proprietary blobs were extracted from DN2101_11_A.20. No device-derived stock OTA hash, extraction manifest, or blob inventory hash has been supplied.",
+  "required_evidence": [
+    "SHA-256 of the exact DN2101 A.20 stock OTA package",
+    "extraction tool and version/commit",
+    "SHA-256 of the raw extraction manifest",
+    "SHA-256 inventory of extracted vendor blobs",
+    "A.20 vendor and ODM build properties and VINTF manifests",
+    "comparison report matching active blob set and HALs to the device's A.20 vendor image"
+  ]
+}
