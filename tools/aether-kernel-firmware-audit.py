@@ -177,7 +177,8 @@ def main():
             blockers.append(f"effective kernel config: {key} must be {expected}; found {actual}")
 
     if effective_config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
-        reviews.append("CONFIG_SECURITY_SELINUX_DEVELOP=y; verify final user build is enforcing")
+        reviews.append("CONFIG_SECURITY_SELINUX_DEVELOP=y; kernel defaults to permissive unless enforcing=1 is passed")
+
     if effective_config.get("CONFIG_ZRAM_WRITEBACK") == "y":
         reviews.append("CONFIG_ZRAM_WRITEBACK=y; verify fstab backing-store policy and runtime support")
 
@@ -201,6 +202,16 @@ def main():
         board = ""
     else:
         board = args.board_config.read_text(encoding="utf-8", errors="replace")
+    if effective_config.get("CONFIG_SECURITY_SELINUX_DEVELOP") == "y":
+        if not re.search(
+            r"(?m)^\\s*BOARD_KERNEL_CMDLINE\\s*:?=.*(?:^|[\\s,])enforcing=1(?:[\\s,]|$)",
+            board,
+        ):
+            blockers.append(
+                "CONFIG_SECURITY_SELINUX_DEVELOP=y requires enforcing=1 in BOARD_KERNEL_CMDLINE"
+            )
+        else:
+            print("[PASS] SELinux development config is paired with enforcing=1 in BOARD_KERNEL_CMDLINE")
     if version and version.startswith("4.19."):
         reviews.append("Linux 4.19 upstream maintenance ended in December 2024; downstream CVE coverage must be proven")
     spl = re.search(r"(?m)^\s*VENDOR_SECURITY_PATCH\s*:?=\s*(\d{4}-\d{2}-\d{2})", board)
