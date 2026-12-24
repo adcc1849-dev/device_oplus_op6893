@@ -103,6 +103,7 @@
         <transport>hwbinder</transport>
         <version>1.2</version>
         <version>1.6</version>
+        <version>1.6</version>
         <interface>
             <name>IRadio</name>
             <instance>em1</instance>
@@ -452,6 +453,7 @@
         <name>android.hardware.radio</name>
         <transport>hwbinder</transport>
         <version>1.2</version>
+        <version>1.6</version>
         <interface>
             <name>IRadio</name>
             <instance>slot1</instance>
@@ -506,6 +508,7 @@
    <hal override="true" format="hidl">
         <name>android.hardware.secure_element</name>
         <transport>hwbinder</transport>
+        <version>1.2</version>
         <fqname>@1.2::ISecureElement/SIM1</fqname>
         <fqname>@1.2::ISecureElement/SIM2</fqname>
     </hal>
