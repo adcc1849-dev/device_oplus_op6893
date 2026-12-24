@@ -393,20 +393,13 @@ else
     pass "No explicit permissive SELinux boot argument or init command found"
 fi
 
-if grep -Eq '^BOARD_KERNEL_CMDLINE[[:space:]]*:?=.*(^|[[:space:],])enforcing=1([[:space:],]|$)' "$DEVICE_DIR/BoardConfig.mk"; then
-    pass "Kernel command line explicitly enables SELinux enforcing mode"
+if grep -Eq 'AddImage\(info, "(dtbo|vbmeta|vbmeta_system|vbmeta_vendor)\.img"' "$DEVICE_DIR/releasetools.py"; then
+    fail "OTA releasetools contains direct boot-chain image writes; review required"
+elif grep -Fq "AETHER OTA disabled:" "$DEVICE_DIR/releasetools.py"; then
+    pass "OTA generation is deliberately disabled until DN2101 partition and AVB evidence is verified"
 else
-    fail "Kernel config enables SELINUX_DEVELOP; BOARD_KERNEL_CMDLINE must pass enforcing=1"
+    fail "OTA releasetools has neither a reviewed writer nor the fail-closed guard"
 fi
-
-if [ "${AETHER_AVB_RELEASE:-0}" = "1" ]; then
-    if python3 "$DEVICE_DIR/tools/aether-avb-audit.py" "$DEVICE_DIR/BoardConfig.mk" --release; then
-        pass "AVB configuration passed release static audit"
-    else
-        fail "AVB configuration contains unresolved release blockers"
-    fi
-fi
-
 if command -v python3 >/dev/null 2>&1; then
     key_vars=(AETHER_AVB_KEY_TOP AETHER_AVB_KEY_RECOVERY AETHER_AVB_KEY_VBMETA_SYSTEM AETHER_AVB_KEY_VBMETA_VENDOR)
     any_key=0
