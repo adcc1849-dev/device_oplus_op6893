@@ -31,9 +31,46 @@ The build and installation plan must not assume:
    releasetools destinations or OTA behavior.
 6. Keep the bootloader unlocked during engineering and testing. Never instruct
    the owner to relock it as part of installation or recovery.
-7. Do not flash until a complete build exists, all target images pass static
+7. The owner must not need to buy a PC or install root/Magisk as a prerequisite.
+   This is an installation constraint, not permission to skip image validation.
+   Build infrastructure must be arranged on the development side; a phone-only
+   installation path can be designed only after verified images and recovery
+   procedures exist.
+8. Do not flash until a complete build exists, all target images pass static
    and signature checks, the exact partition map is validated, and a tested
    recovery route to the known-good A.20 firmware is available.
+
+## Source-level blockers identified
+
+The current tree is not yet an A.20-ready flash target. The following are
+specific unresolved items; they must be resolved with device-derived evidence,
+not by guessing:
+
+- `evolution.dependencies` selects the `bka` branches for both
+  `vendor_oplus_op6893` and `kernel_oplus_mt6893`. The branch names alone do
+  not establish that the proprietary blobs and kernel configuration match the
+  DN2101 A.20 firmware. Record exact upstream commit IDs, extraction firmware
+  build IDs, and blob provenance before accepting either dependency.
+- `rootdir/etc/fstab.mt6893` contains repeated mount points with competing
+  ext4/erofs entries for dynamic partitions, repeated boot/recovery entries,
+  and repeated nvdata/nvcfg entries. Do not select or delete entries until the
+  actual A.20 fstab, filesystem formats, first-stage mount behavior, and
+  Android 16 init/fs_mgr expectations have been compared.
+- `BoardConfig.mk` contains candidate boot/recovery/dtbo and super sizes plus
+  a candidate logical group size. These are not validated by the user's A.20
+  device inventory. The current AVB configuration also uses AOSP test keys and
+  has no production top-level signing key. It is engineering-only.
+- `releasetools.py` currently writes dtbo, vbmeta, vbmeta_system, and
+  vbmeta_vendor unconditionally to by-name destinations. Those writes must not
+  be shipped until the exact DN2101 partition inventory, image provenance,
+  AVB chain, and intended update semantics have been proven. Initial install
+  must preserve stock firmware partitions.
+- The current device manifest and framework matrices are static source inputs,
+  not a substitute for the actual A.20 vendor/ODM manifests and AOSP
+  `checkvintf` against the built target-files package.
+
+Until these are resolved, the correct status is **not flashable**. A static
+source-check pass does not waive any of these blockers.
 
 ## Boot acceptance gates
 
