@@ -366,6 +366,12 @@ else
     pass "No explicit permissive SELinux boot argument or init command found"
 fi
 
+if grep -Eq '^BOARD_KERNEL_CMDLINE[[:space:]]*:?=.*(^|[[:space:],])enforcing=1([[:space:],]|$)' "$DEVICE_DIR/BoardConfig.mk"; then
+    pass "Kernel command line explicitly enables SELinux enforcing mode"
+else
+    fail "Kernel config enables SELINUX_DEVELOP; BOARD_KERNEL_CMDLINE must pass enforcing=1"
+fi
+
 if [ "${AETHER_AVB_RELEASE:-0}" = "1" ]; then
     if python3 "$DEVICE_DIR/tools/aether-avb-audit.py" "$DEVICE_DIR/BoardConfig.mk" --release; then
         pass "AVB configuration passed release static audit"
