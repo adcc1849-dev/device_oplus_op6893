@@ -211,6 +211,14 @@ jobs:
           print(f"Parsed {len(files)} permission and overlay XML files.")
           PY
 
+      - name: Test and report fstab mount conflicts
+        run: |
+          python3 -m py_compile tools/aether-fstab-audit.py tools/test-aether-fstab-audit.py
+          python3 tools/test-aether-fstab-audit.py
+          # Report current device-tree conflicts without pretending the correct
+          # A.20 filesystem/partition map is known. Release preflight remains blocked.
+          python3 tools/aether-fstab-audit.py rootdir/etc/fstab.mt6893 --report-only
+
       - name: Verify userdata F2FS durability policy
         run: |
           python3 - <<'PY'
