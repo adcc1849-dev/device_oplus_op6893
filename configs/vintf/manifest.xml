@@ -102,6 +102,7 @@
         <name>android.hardware.radio</name>
         <transport>hwbinder</transport>
         <version>1.2</version>
+        <version>1.6</version>
         <interface>
             <name>IRadio</name>
             <instance>em1</instance>
@@ -150,6 +151,8 @@
     <hal format="hidl">
         <name>android.hardware.soundtrigger</name>
         <transport>hwbinder</transport>
+        <version>2.0</version>
+        <version>2.3</version>
         <fqname>@2.0::ISoundTriggerHw/default</fqname>
         <fqname>@2.3::ISoundTriggerHw/default</fqname>
     </hal>
@@ -247,6 +250,7 @@
         <name>vendor.mediatek.hardware.camera.isphal</name>
         <transport>hwbinder</transport>
         <version>1.0</version>
+        <version>1.1</version>
         <interface>
             <name>IISPModule</name>
             <instance>internal/0</instance>
@@ -440,6 +444,7 @@
     <hal format="hidl">
         <name>android.hardware.secure_element</name>
         <transport>hwbinder</transport>
+        <version>1.2</version>
         <fqname>@1.2::ISecureElement/SIM1</fqname>
         <fqname>@1.2::ISecureElement/SIM2</fqname>
     </hal>
