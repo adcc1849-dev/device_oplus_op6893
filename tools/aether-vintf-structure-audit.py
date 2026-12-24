@@ -57,6 +57,8 @@ def audit(path, expected_type):
 
         declared_versions = [node.text.strip() for node in hal.findall("version")
                              if node.text and node.text.strip()]
+        if len(declared_versions) != len(set(declared_versions)):
+            errors.append(f"{prefix}: duplicate HAL version declaration")
         interfaces = {}
         for interface in hal.findall("interface"):
             interface_name = interface.findtext("name")
@@ -64,6 +66,9 @@ def audit(path, expected_type):
                          if node.text and node.text.strip()]
             if not interface_name:
                 errors.append(f"{prefix}: interface is missing its name")
+                continue
+            if interface_name in interfaces:
+                errors.append(f"{prefix}: duplicate interface declaration {interface_name}")
                 continue
             if len(instances) != len(set(instances)):
                 errors.append(f"{prefix}: duplicate instance in interface {interface_name}")
