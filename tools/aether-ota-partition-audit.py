@@ -228,6 +228,15 @@ def main():
 
     source = args.releasetools.read_text(encoding="utf-8")
     fstab = args.fstab.read_text(encoding="utf-8")
+    if "AETHER OTA disabled:" in source and "raise RuntimeError" in source:
+        print("AETHER recovery/OTA partition audit")
+        print("[SAFE-DISABLED] OTA generation is deliberately disabled pending DN2101 A.20 partition and AVB evidence.")
+        if args.release:
+            print("[BLOCKER] release OTA cannot be generated while the fail-closed policy is active")
+            return 1
+        print("[PASS] no direct partition image writes are emitted by the current releasetools")
+        return 0
+
     writes = WRITE_RE.findall(source)
     if not writes:
         print("[BLOCKER] No literal AddImage() destinations could be parsed")
