@@ -8,7 +8,7 @@ from pathlib import Path
 
 FQNAME = re.compile(r"@([0-9]+(?:\.[0-9]+)?)::([A-Za-z0-9_.]+)/([A-Za-z0-9_./-]+)")
 HIDL_VERSION = re.compile(r"([0-9]+)\.([0-9]+)(?:-([0-9]+))?")
-AIDL_FQNAME = re.compile(r"([A-Za-z0-9_.]+)/([A-Za-z0-9_./-]+)")
+AIDL_FQNAME = re.compile(r"([A-Za-z0-9_.]+)/([A-Za-z0-9_.-]+)")
 
 
 def hidl_version_is_declared(fq_version, declared_versions):
