@@ -37,6 +37,10 @@ python3 "$DEVICE_DIR/tools/aether-vendor-provenance-audit.py" \
 
 TARGET_PRODUCT="$PRODUCT" bash "$DEVICE_DIR/tools/aether-preflight.sh"
 
+command -v repo >/dev/null 2>&1 || { echo "[BLOCKER] repo launcher is required to record exact synced source revisions." >&2; exit 2; }
+repo manifest -r -o "$TOP/aether-build-manifest.lock.xml"
+sha256sum "$TOP/aether-build-manifest.lock.xml" | tee "$TOP/aether-build-manifest.lock.sha256"
+
 # shellcheck disable=SC1091
 source "$TOP/build/envsetup.sh"
 lunch "${PRODUCT}-${VARIANT}"
