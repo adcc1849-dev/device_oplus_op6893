@@ -72,7 +72,8 @@ DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := \
     $(DEVICE_PATH)/configs/vintf/framework_compatibility_matrix.xml
 
 # Kernel
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
+# CONFIG_SECURITY_SELINUX_DEVELOP=y starts permissive unless enforcing=1 is passed.
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 enforcing=1
 BOARD_KERNEL_BASE := 0x40078000
 BOARD_KERNEL_OFFSET := 0x00008000
 BOARD_KERNEL_PAGESIZE := 2048
