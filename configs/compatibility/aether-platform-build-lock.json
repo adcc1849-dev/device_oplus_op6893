@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "platform_manifest_repository": "LineageOS/android",
+  "platform_manifest_branch": "lineage-23.2",
+  "platform_manifest_commit": "34807ee765957d43e81407d7f8cf03fdf77f7009",
+  "default_project_revision": "refs/heads/lineage-23.2",
+  "aosp_base_tag": "android-16.0.0_r4",
+  "device_tree_repository": "adcc1849-dev/device_oplus_op6893",
+  "device_tree_branch": "aether-27.3.1",
+  "vendor_repository": "Evolution-X-Devices/vendor_oplus_op6893",
+  "vendor_commit": "bd964ff80aa2f3848276d44b9e87ac63ed3c66ce",
+  "kernel_repository": "Evolution-X-Devices/kernel_oplus_mt6893",
+  "kernel_commit": "62ed02cb0e66ae38751898aa52dcfbffbc9cae84",
+  "status": "MANIFEST_BASE_IDENTIFIED_FULL_SOURCE_NOT_SYNCED",
+  "note": "This pins the manifest definition and critical device/vendor/kernel inputs. The manifest default revision still points at a moving branch for the rest of the platform; after repo sync, generate and retain a revision-locked manifest with repo manifest -r before claiming a reproducible build."
+}
