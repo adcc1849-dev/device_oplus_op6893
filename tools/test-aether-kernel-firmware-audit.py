@@ -49,11 +49,11 @@ def main():
     test_schema_contract()
 
     assert AUDIT.re.search(
-        r"(?m)^\\s*BOARD_KERNEL_CMDLINE\\s*:?=.*(?:^|[\\s,])enforcing=1(?:[\\s,]|$)",
+        r"(?m)^\s*BOARD_KERNEL_CMDLINE\s*:?=.*(?:^|[\s,])enforcing=1(?:[\s,]|$)",
         "BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 enforcing=1",
     ), "explicit SELinux enforcing kernel argument was not recognized"
     assert not AUDIT.re.search(
-        r"(?m)^\\s*BOARD_KERNEL_CMDLINE\\s*:?=.*(?:^|[\\s,])enforcing=1(?:[\\s,]|$)",
+        r"(?m)^\s*BOARD_KERNEL_CMDLINE\s*:?=.*(?:^|[\s,])enforcing=1(?:[\s,]|$)",
         "BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2",
     ), "missing SELinux enforcing kernel argument was accepted"
 
