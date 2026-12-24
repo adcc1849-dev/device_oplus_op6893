@@ -3,7 +3,7 @@
 import ast
 from pathlib import Path
 
-SOURCE = Path(__file__).with_name("releasetools.py")
+SOURCE = Path(__file__).resolve().parents[1] / "releasetools.py"
 tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
 functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
 
