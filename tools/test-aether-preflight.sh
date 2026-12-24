@@ -78,6 +78,7 @@ assert_output_contains "BOARD_AVB_KEY_PATH is unset; platform build defaults top
 assert_output_contains "OTA generation is deliberately disabled"
 assert_output_contains "vendor checkout must be pinned to bd964ff80aa2f3848276d44b9e87ac63ed3c66ce"
 assert_output_contains "DN2101 A.20 extraction provenance file is missing"
+assert_output_contains "proprietary-files.txt declares common blob source DN2101_11_A.01_250711, not target DN2101_11_A.20"
 assert_output_contains "Vendor SPL is pinned to 2025-07-05"
 assert_output_contains "Kernel command line explicitly enables SELinux enforcing mode"
 
