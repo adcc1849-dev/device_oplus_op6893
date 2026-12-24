@@ -23,6 +23,22 @@ def load_json(path):
         raise ValueError(f"cannot read JSON {path}: {error}") from error
 
 
+def validate_manifest_header(path):
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        return [f"cannot read proprietary blob manifest {path}: {error}"]
+    header = next((line.lstrip("# ").strip() for line in lines
+                   if line.strip()), "")
+    match = re.search(r"(DN2101_11_[A-Z]\\.\\d+[^ ]*)", header)
+    if not match:
+        return ["proprietary-files.txt does not declare a verifiable DN2101 firmware source"]
+    source_build = match.group(1)
+    if source_build != EXPECTED_BUILD:
+        return [f"proprietary-files.txt declares common blob source {source_build}, not target {EXPECTED_BUILD}"]
+    return []
+
+
 def validate_provenance(data):
     errors = []
     if not isinstance(data, dict) or data.get("schema_version") != 1:
@@ -69,9 +85,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vendor-dir", type=Path, required=True)
     parser.add_argument("--provenance", type=Path)
+    parser.add_argument("--proprietary-files", type=Path)
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
     errors = []
+    if args.proprietary_files:
+        errors.extend(validate_manifest_header(args.proprietary_files))
     git = subprocess.run(
         ["git", "-C", str(args.vendor_dir), "rev-parse", "HEAD"],
         text=True, capture_output=True, check=False,
