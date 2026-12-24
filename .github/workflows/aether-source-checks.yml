@@ -956,7 +956,7 @@ jobs:
         run: |
           python3 -m py_compile tools/aether-vendor-provenance-audit.py tools/test-aether-vendor-provenance-audit.py
           python3 tools/test-aether-vendor-provenance-audit.py
-          python3 tools/aether-vendor-provenance-audit.py --vendor-dir vendor/oplus/op6893
+          python3 tools/aether-vendor-provenance-audit.py --vendor-dir vendor/oplus/op6893 --proprietary-files proprietary-files.txt
           grep -Fq '"status": "UNVERIFIED"' configs/compatibility/dn2101-a20-vendor-lock.json
           echo "Pinned source snapshot recorded; A.20 firmware provenance intentionally remains a release blocker."
 
