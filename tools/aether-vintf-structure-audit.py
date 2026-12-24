@@ -73,17 +73,22 @@ def audit(path, expected_type):
         if len(fqnames) != len(set(fqnames)):
             errors.append(f"{prefix}: duplicate fqname declaration")
         for fqname in fqnames:
-            match = FQNAME.fullmatch(fqname)
-            if not match:
-                errors.append(f"{prefix}: malformed fqname {fqname!r}")
+            if fmt == "hidl":
+                match = FQNAME.fullmatch(fqname)
+                if not match:
+                    errors.append(f"{prefix}: malformed HIDL fqname {fqname!r}")
+                    continue
+                fq_version, interface_name, instance = match.groups()
+                if declared_versions and not hidl_version_is_declared(fq_version, declared_versions):
+                    errors.append(f"{prefix}: fqname {fqname!r} uses version {fq_version} outside the declared HAL version list")
+            elif fmt == "aidl":
+                match = AIDL_FQNAME.fullmatch(fqname)
+                if not match:
+                    errors.append(f"{prefix}: malformed AIDL fqname {fqname!r}")
+                    continue
+                interface_name, instance = match.groups()
+            else:
                 continue
-            fq_version, interface_name, instance = match.groups()
-            if (fmt == "hidl" and declared_versions
-                    and not hidl_version_is_declared(fq_version, declared_versions)):
-                errors.append(
-                    f"{prefix}: fqname {fqname!r} uses version {fq_version} "
-                    f"outside the declared HAL version list"
-                )
             if interfaces and interface_name not in interfaces:
                 errors.append(f"{prefix}: fqname {fqname!r} has no matching interface declaration")
             elif interface_name in interfaces and instance not in interfaces[interface_name]:
