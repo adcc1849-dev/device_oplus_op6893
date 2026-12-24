@@ -16,9 +16,8 @@ FINGERPRINT="$(getprop_value ro.build.fingerprint)"
 PROJECT="$(getprop_value ro.separate.soft)"
 { printf "ro.product.model=%s\n" "$MODEL"; printf "ro.product.device=%s\n" "$DEVICE"; printf "ro.product.name=%s\n" "$NAME"; printf "ro.build.display.id=%s\n" "$DISPLAY"; printf "ro.build.fingerprint=%s\n" "$FINGERPRINT"; printf "ro.separate.soft=%s\n" "$PROJECT"; } > "$OUT/device-properties.txt"
 if [[ "$DEVICE" != "OP515BL1" || "$NAME" != "DN2101IND" || "$PROJECT" != "20827" || "$DISPLAY" != "DN2101_11_A.20" ]]; then echo "[BLOCKER] Device is not reporting the expected DN2101 India A.20 baseline." >&2; cat "$OUT/device-properties.txt" >&2; exit 1; fi
-echo "[CAPTURE] Pulling /vendor, /odm and system VINTF. Several GB may be required."
-for partition in vendor odm; do "$ADB" pull "/$partition" "$OUT/$partition" || { echo "[BLOCKER] Could not completely pull /$partition." >&2; exit 1; }; done
-"$ADB" pull /system/etc/vintf "$OUT/system-vintf" >/dev/null
-( cd "$OUT"; find vendor odm system-vintf -type f -print0 | sort -z | xargs -0 -r sha256sum > file-sha256.txt; sha256sum device-properties.txt file-sha256.txt > capture-manifest.sha256 )
+echo "[CAPTURE] Pulling /vendor, /odm, /system, /system_ext and /product. Several GB may be required."
+for partition in vendor odm system system_ext product; do "$ADB" pull "/$partition" "$OUT/$partition" || { echo "[BLOCKER] Could not completely pull /$partition." >&2; exit 1; }; done
+( cd "$OUT"; find vendor odm system system_ext product -type f -print0 | sort -z | xargs -0 -r sha256sum > file-sha256.txt; sha256sum device-properties.txt file-sha256.txt > capture-manifest.sha256 )
 echo "[PASS] Read-only A.20 vendor/ODM capture complete: $OUT"
 echo "[NEXT] Zip this directory and attach it here for blob, fstab, init and VINTF comparison."
