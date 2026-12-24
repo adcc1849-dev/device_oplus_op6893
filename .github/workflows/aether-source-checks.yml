@@ -72,6 +72,7 @@ jobs:
           bash -n tools/aether-preflight.sh
           bash -n tools/test-aether-preflight.sh
           bash -n tools/aether-build.sh
+          bash -n tools/aether-capture-stock-vendor.sh
 
       - name: Exercise preflight regression tests
         run: bash tools/test-aether-preflight.sh
