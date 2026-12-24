@@ -80,7 +80,7 @@ assert_output_contains "vendor checkout must be pinned to bd964ff80aa2f3848276d4
 assert_output_contains "DN2101 A.20 extraction provenance file is missing"
 assert_output_contains "proprietary-files.txt declares common blob source DN2101_11_A.01_250711, not target DN2101_11_A.20"
 assert_output_contains "Vendor SPL is pinned to 2025-07-05"
-assert_output_contains "Kernel command line explicitly enables SELinux enforcing mode"
+assert_output_contains "SELinux development config is paired with enforcing=1 in BOARD_KERNEL_CMDLINE"
 
 # The source preflight must fail closed if the enforcing argument is removed.
 cp "$TEST_DEVICE_DIR/BoardConfig.mk" "$TEST_DEVICE_DIR/BoardConfig.with_enforcing.mk"
